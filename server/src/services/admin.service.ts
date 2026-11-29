@@ -242,7 +242,7 @@ export async function listMovements(productId?: string) {
 // ─────────────── Pedidos ───────────────
 
 export async function listOrdersAdmin(q: z.infer<typeof V.listQuerySchema> & { payment?: string }) {
-  const num = q.q?.replace(/^MF-?/i, "");
+  const num = q.q?.replace(/^(AC|MF)-?/i, "");
   const where: Prisma.OrderWhereInput = {
     ...(q.status && { status: q.status as OrderStatus }),
     ...(q.payment && { paymentStatus: q.payment as "PAID" }),

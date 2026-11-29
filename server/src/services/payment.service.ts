@@ -6,7 +6,34 @@ import { getStripe } from "../config/stripe.js";
 import { AppError, badRequest, conflict, notFound, unavailable } from "../utils/errors.js";
 import { orderNumber } from "../utils/format.js";
 import { audit } from "./audit.service.js";
+import { sendMail, storeName } from "./mail.service.js";
 import { releaseOrderHolds } from "./order.service.js";
+
+const pesos = (cents: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(cents / 100);
+
+/** Correo de confirmación al cliente cuando su pago queda registrado. No bloquea ni rompe el webhook si falla. */
+function notifyOrderPaid(orderId: string) {
+  void (async () => {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { user: { select: { email: true, firstName: true } }, items: { include: { customizations: true } } },
+    });
+    if (!order?.user) return;
+    const brand = await storeName();
+    const items = order.items.map((it) => {
+      const extra = [it.variantName, ...it.customizations.map((c) => `${c.optionName}: ${c.value}`)].filter(Boolean).join(", ");
+      return `• ${it.quantity} × ${it.productName}${extra ? ` (${extra})` : ""} — ${pesos(it.lineTotalCents)}`;
+    });
+    const fecha = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(order.requestedDate);
+    const entrega = order.deliveryMethod === "PICKUP" ? `Recoges en tienda el ${fecha}, ${order.requestedSlot}.` : `Entrega a domicilio el ${fecha}, ${order.requestedSlot}.`;
+    await sendMail({
+      to: order.user.email,
+      subject: `Recibimos tu pago · Pedido ${orderNumber(order.number)}`,
+      text: [`¡Gracias, ${order.user.firstName}! Tu pago quedó registrado y ya estamos preparando tu pedido ${orderNumber(order.number)}.`, items.join("\n"), `Total pagado: ${pesos(order.totalCents)}`, entrega, `Cualquier duda, responde este correo o escríbenos por WhatsApp. — ${brand}`].join("\n\n"),
+      action: { label: "Ver mi pedido", url: `${env.CLIENT_URL}/cuenta/pedidos/${order.id}` },
+    });
+  })().catch((e) => console.error("[correo] No se pudo preparar la confirmación del pedido:", (e as Error).message));
+}
 
 function requireStripe() {
   const stripe = getStripe();
@@ -109,14 +136,17 @@ export async function createCheckoutSession(user: { id: string; email: string },
   return { url: session.url!, paymentId: payment.id };
 }
 
-/** Marca el pago y el pedido como pagados (solo tras verificar con Stripe). Idempotente. */
-async function markPaid(tx: Tx, session: Stripe.Checkout.Session) {
+/**
+ * Marca el pago y el pedido como pagados (solo tras verificar con Stripe). Idempotente.
+ * Devuelve el id del pedido cuando pasa a pagado en esta llamada (para avisar al cliente tras confirmar la transacción).
+ */
+async function markPaid(tx: Tx, session: Stripe.Checkout.Session): Promise<string | null> {
   const payment = await tx.payment.findUnique({ where: { stripeCheckoutSessionId: session.id }, include: { order: { include: { items: true } } } });
   if (!payment) {
     console.warn(`[stripe] Sesión ${session.id} sin pago registrado; se ignora.`);
-    return;
+    return null;
   }
-  if (payment.status === "PAID") return;
+  if (payment.status === "PAID") return null;
 
   if (session.amount_total !== payment.amountCents || session.currency !== payment.currency) {
     await audit({ action: "payment.amount_mismatch", entity: "Payment", entityId: payment.id, details: { stripeAmount: session.amount_total, expected: payment.amountCents } }, tx);
@@ -134,7 +164,7 @@ async function markPaid(tx: Tx, session: Stripe.Checkout.Session) {
       data: { paymentStatus: "PAID", paidAt: new Date(), adminNotes: `${order.adminNotes ?? ""}\n[Sistema] Pago recibido en pedido cancelado: revisar y reembolsar.`.trim() },
     });
     await audit({ action: "order.paid_after_cancel", entity: "Order", entityId: order.id }, tx);
-    return;
+    return null;
   }
 
   await tx.order.update({
@@ -145,6 +175,7 @@ async function markPaid(tx: Tx, session: Stripe.Checkout.Session) {
     if (item.productId) await tx.product.update({ where: { id: item.productId }, data: { soldCount: { increment: item.quantity } } });
   }
   await audit({ action: "order.paid", entity: "Order", entityId: order.id, details: { sessionId: session.id } }, tx);
+  return order.id;
 }
 
 /** Pago fallido o sesión expirada: cancela el pedido pendiente y libera existencias. */
@@ -203,6 +234,7 @@ export function verifyWebhook(rawBody: Buffer, signature: string | undefined): S
  */
 export async function processEvent(event: Stripe.Event): Promise<"processed" | "duplicate" | "ignored"> {
   if (!(HANDLED_EVENTS as readonly string[]).includes(event.type)) return "ignored";
+  let paidOrderId: string | null = null;
   try {
     await prisma.$transaction(async (tx) => {
       await tx.webhookEvent.create({ data: { id: event.id, type: event.type } });
@@ -210,11 +242,11 @@ export async function processEvent(event: Stripe.Event): Promise<"processed" | "
         case "checkout.session.completed": {
           const s = event.data.object as Stripe.Checkout.Session;
           // Con métodos asíncronos, payment_status puede ser "unpaid": se espera al evento final.
-          if (s.payment_status === "paid" || s.payment_status === "no_payment_required") await markPaid(tx, s);
+          if (s.payment_status === "paid" || s.payment_status === "no_payment_required") paidOrderId = await markPaid(tx, s);
           break;
         }
         case "checkout.session.async_payment_succeeded":
-          await markPaid(tx, event.data.object as Stripe.Checkout.Session);
+          paidOrderId = await markPaid(tx, event.data.object as Stripe.Checkout.Session);
           break;
         case "checkout.session.async_payment_failed":
           await markUnpaid(tx, (event.data.object as Stripe.Checkout.Session).id, "FAILED", "Pago asíncrono rechazado");
@@ -231,6 +263,7 @@ export async function processEvent(event: Stripe.Event): Promise<"processed" | "
           break;
       }
     });
+    if (paidOrderId) notifyOrderPaid(paidOrderId);
     return "processed";
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return "duplicate";
@@ -249,7 +282,10 @@ export async function syncOrderPayment(userId: string, orderId: string) {
   const payment = order.payments[0];
   if (payment && payment.status === "PENDING") {
     const session = await stripe.checkout.sessions.retrieve(payment.stripeCheckoutSessionId);
-    if (session.payment_status === "paid") await prisma.$transaction((tx) => markPaid(tx, session));
+    if (session.payment_status === "paid") {
+      const paid = await prisma.$transaction((tx) => markPaid(tx, session));
+      if (paid) notifyOrderPaid(paid);
+    }
   }
   return prisma.order.findUniqueOrThrow({ where: { id: orderId }, select: { id: true, status: true, paymentStatus: true } });
 }

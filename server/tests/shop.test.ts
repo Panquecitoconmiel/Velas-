@@ -117,7 +117,7 @@ describe("pedidos", () => {
     expect(res.status).toBe(201);
     expect(res.body.order.totalCents).toBe(5000);
     expect(res.body.order.status).toBe("PENDING_PAYMENT");
-    expect(res.body.order.number).toMatch(/^MF-\d{6}$/);
+    expect(res.body.order.number).toMatch(/^AC-\d{6}$/);
     expect((await prisma.product.findUniqueOrThrow({ where: { id: fx.cookie.id } })).stock).toBe(3);
     expect((await agent.get("/api/v1/cart")).body.cart.itemCount).toBe(0);
     const mv = await prisma.inventoryMovement.findFirstOrThrow({ where: { orderId: res.body.order.id } });

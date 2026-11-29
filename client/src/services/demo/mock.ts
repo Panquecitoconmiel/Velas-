@@ -217,7 +217,7 @@ function availability(date: string) {
 }
 
 // ───────── Pedidos de demostración ─────────
-const orderNumber = (n: number) => `MF-${String(n).padStart(6, "0")}`;
+const orderNumber = (n: number) => `AC-${String(n).padStart(6, "0")}`;
 function myOrders() {
   const u = requireUser();
   return load().orders.filter((o) => o.userId === u.id);

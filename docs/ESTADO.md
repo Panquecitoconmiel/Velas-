@@ -35,15 +35,22 @@ Entorno: MySQL 8.0.46 local, Node 22, pnpm 10.28.
 - **Migración de MySQL**: el entorno de desarrollo bloqueaba la descarga del motor nativo de Prisma y su versión WebAssembly no soporta MySQL. Para las pruebas, las tablas se crearon a partir de la definición oficial del esquema (`get_dmmf`). **La migración versionada se genera en tu equipo** con `pnpm db:migrate` (nombre: `init`) y debe subirse al repositorio.
 - **Tipografías de Google Fonts**: bloqueadas en este entorno; las capturas usan la tipografía de respaldo.
 
+## Producción (29 nov 2026)
+
+- Despliegue en Railway con `Dockerfile` y `railway.json`: MySQL 8 en el mismo proyecto, volumen en `/data` para fotos y modelo.
+- `server/scripts/start-prod.sh`: migraciones, datos iniciales solo con base vacía, primer administrador y arranque.
+- Correos con Resend (HTML con la marca): verificación, recuperación de contraseña y confirmación de pago.
+- Verificación al arrancar en producción: se detiene si falta https en `CLIENT_URL`, si la base apunta a localhost o si Stripe no tiene secreto de webhook.
+- Probado con una instalación limpia en modo producción: tienda, panel, subida de fotos sin fondo, cabeceras de seguridad y que no se registren tokens. La imagen de Docker no se pudo construir en este entorno (Docker Hub bloqueado); se construye en Railway.
+
 ## Pendiente (siguientes etapas)
 
-1. Proveedor de correo (verificación, recuperación y confirmación de pedido; hoy se imprimen en consola).
-2. Adjuntar imagen de referencia en pasteles personalizados.
-3. Reportes con filtros por fecha y exportación CSV.
-4. Promociones por categoría, por cantidad y paquetes (hoy: precio promocional por producto y cupones).
-5. Zonas de cobertura con costo por zona (hoy: costo único y descripción de cobertura).
-6. Reseñas de productos (el modelo `ProductReview` existe; falta interfaz y moderación).
-7. Gestión de contenidos de la portada desde el panel (banner y textos).
-8. Almacenamiento de imágenes en servicio de objetos (hoy en disco local).
-9. Página de historial de auditoría en el panel (el endpoint existe).
-10. Pruebas E2E automatizadas en CI y pruebas de componentes del frontend.
+1. Adjuntar imagen de referencia en pasteles personalizados.
+2. Reportes con filtros por fecha y exportación CSV.
+3. Promociones por categoría, por cantidad y paquetes (hoy: precio promocional por producto y cupones).
+4. Zonas de cobertura con costo por zona (hoy: costo único y descripción de cobertura).
+5. Reseñas de productos (el modelo `ProductReview` existe; falta interfaz y moderación).
+6. Gestión de contenidos de la portada desde el panel (banner y textos).
+7. Almacenamiento de imágenes en servicio de objetos (en producción se guardan en el volumen persistente de Railway, con respaldos).
+8. Página de historial de auditoría en el panel (el endpoint existe).
+9. Pruebas E2E automatizadas en CI y pruebas de componentes del frontend.

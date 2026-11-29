@@ -1,5 +1,5 @@
 /**
- * Crea el primer administrador de Mafer (o promueve una cuenta existente con --promote).
+ * Crea el primer administrador de la tienda (o promueve una cuenta existente con --promote).
  * Uso:
  *   ADMIN_EMAIL=… ADMIN_PASSWORD=… ADMIN_FIRST_NAME=… ADMIN_LAST_NAME=… pnpm admin:create
  *   pnpm admin:create -- --promote   (convierte en admin una cuenta ya registrada con ADMIN_EMAIL)
@@ -7,16 +7,17 @@
  */
 import { prisma } from "../config/prisma.js";
 import { hashPassword } from "../services/auth.service.js";
-import { password as passwordRule } from "../validators/auth.validators.js";
+import { email as emailRule, password as passwordRule } from "../validators/auth.validators.js";
 
 async function main() {
-  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const parsedEmail = emailRule.safeParse(process.env.ADMIN_EMAIL ?? "");
+  const email = parsedEmail.success ? parsedEmail.data : undefined;
   const password = process.env.ADMIN_PASSWORD ?? "";
   const firstName = process.env.ADMIN_FIRST_NAME?.trim() || "Administración";
-  const lastName = process.env.ADMIN_LAST_NAME?.trim() || "Mafer";
+  const lastName = process.env.ADMIN_LAST_NAME?.trim() || "Auroma";
   const promote = process.argv.includes("--promote");
 
-  if (!email) throw new Error("Define ADMIN_EMAIL en el entorno o en server/.env");
+  if (!email) throw new Error("Define ADMIN_EMAIL con un correo válido (sin acentos ni ñ) en el entorno o en server/.env");
   const existing = await prisma.user.findUnique({ where: { email } });
 
   if (existing) {

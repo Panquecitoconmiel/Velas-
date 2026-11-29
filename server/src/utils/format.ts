@@ -9,8 +9,8 @@ export function slugify(text: string): string {
     .slice(0, 80);
 }
 
-/** Número de pedido legible: 12 → "MF-000012". */
-export const orderNumber = (n: number) => `MF-${String(n).padStart(6, "0")}`;
+/** Número de pedido legible: 12 → "AC-000012". */
+export const orderNumber = (n: number) => `AC-${String(n).padStart(6, "0")}`;
 
 /** Fecha YYYY-MM-DD → Date a medianoche UTC (columna @db.Date). */
 export function parseDateOnly(value: string): Date {

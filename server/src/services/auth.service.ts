@@ -4,7 +4,7 @@ import { env } from "../config/env.js";
 import { prisma } from "../config/prisma.js";
 import { randomToken, sha256 } from "../utils/crypto.js";
 import { AppError, badRequest, conflict, unauthorized } from "../utils/errors.js";
-import { sendMail } from "./mail.service.js";
+import { sendMail, storeName } from "./mail.service.js";
 
 const BCRYPT_COST = env.isTest ? 4 : 12;
 const MAX_FAILED = 5;
@@ -63,10 +63,12 @@ async function consumeToken(token: string, type: AuthTokenType) {
 
 export async function sendVerificationEmail(user: Pick<User, "id" | "email" | "firstName">) {
   const token = await issueToken(user.id, "EMAIL_VERIFICATION", 60 * 24);
+  const brand = await storeName();
   await sendMail({
     to: user.email,
-    subject: "Confirma tu correo en Mafer",
-    text: `Hola ${user.firstName}:\n\nConfirma tu correo electrónico con este enlace (válido 24 horas):\n${env.CLIENT_URL}/verificar-correo?token=${token}\n\nSi no creaste una cuenta en Mafer, ignora este mensaje.`,
+    subject: `Confirma tu correo en ${brand}`,
+    text: `Hola ${user.firstName}:\n\nGracias por crear tu cuenta. Confirma tu correo electrónico con el botón (el enlace vale 24 horas).\n\nSi no creaste una cuenta en ${brand}, ignora este mensaje.`,
+    action: { label: "Confirmar mi correo", url: `${env.CLIENT_URL}/verificar-correo?token=${token}` },
   });
 }
 
@@ -128,10 +130,12 @@ export async function forgotPassword(email: string) {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || !user.isActive) return;
   const token = await issueToken(user.id, "PASSWORD_RESET", 60);
+  const brand = await storeName();
   await sendMail({
     to: user.email,
-    subject: "Restablece tu contraseña de Mafer",
-    text: `Hola ${user.firstName}:\n\nRecibimos una solicitud para restablecer tu contraseña. Usa este enlace (válido 1 hora):\n${env.CLIENT_URL}/restablecer-contrasena?token=${token}\n\nSi no fuiste tú, ignora este mensaje: tu contraseña no cambiará.`,
+    subject: `Restablece tu contraseña de ${brand}`,
+    text: `Hola ${user.firstName}:\n\nRecibimos una solicitud para restablecer tu contraseña. Usa el botón (el enlace vale 1 hora).\n\nSi no fuiste tú, ignora este mensaje: tu contraseña no cambiará.`,
+    action: { label: "Crear nueva contraseña", url: `${env.CLIENT_URL}/restablecer-contrasena?token=${token}` },
   });
 }
 

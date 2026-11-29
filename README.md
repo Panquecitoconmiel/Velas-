@@ -89,7 +89,7 @@ pnpm install
 cp server/.env.example server/.env
 cp client/.env.example client/.env
 #    Edita server/.env: DATABASE_URL y TEST_DATABASE_URL (bases distintas)
-#    Formato: mysql://root:TU_CONTRASEÑA@localhost:3306/mafer
+#    Formato: mysql://root:TU_CONTRASEÑA@localhost:3306/auroma
 ```
 
 ```sql
@@ -144,7 +144,7 @@ DATABASE_URL=mysql://root:TU_CONTRASEÑA@localhost:3306/mafer_test pnpm --filter
 
 ### Correos en desarrollo
 
-Aún no hay proveedor de correo integrado. Los enlaces de **verificación de correo** y **recuperación de contraseña** se imprimen en la consola del servidor.
+Sin `RESEND_API_KEY`, los enlaces de **verificación de correo** y **recuperación de contraseña** se imprimen en la consola del servidor. En producción los correos salen por Resend con el logo de la tienda (ver docs/DESPLIEGUE.md).
 
 ## Pagos con Stripe
 
@@ -164,5 +164,9 @@ Sin `STRIPE_SECRET_KEY` la tienda funciona completa, pero el botón «Confirmar 
 ## Estado de esta primera versión
 
 Consulta [docs/ESTADO.md](docs/ESTADO.md) para la lista detallada de lo que funciona, lo verificado y lo pendiente.
+
+## Producción
+
+Base de datos **MySQL 8 en Railway**, tienda + API en un solo servicio de Railway (`Dockerfile`), fotos en un volumen persistente y correos con **Resend**. El primer despliegue crea las tablas, carga el catálogo de Navidad y el administrador. Paso a paso en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 Documentación adicional: [Demostración](docs/DEMO.md) · [API](docs/API.md) · [Stripe](docs/STRIPE.md) · [Despliegue](docs/DESPLIEGUE.md)

@@ -18,7 +18,7 @@
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
     "postinstall": "node -e \"process.exit(process.env.CF_PAGES ? 0 : 1)\" || prisma generate",
-    "start:prod": "prisma migrate deploy && node dist/index.js"
+    "start:prod": "sh scripts/start-prod.sh"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "6.19.3",

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../src/config/prisma.js";
 import { setStripeForTests } from "../src/config/stripe.js";
+import { testOutbox } from "../src/services/mail.service.js";
 import { app, createUser, futureDate, login, resetDb, seedCatalog } from "./helpers.js";
 
 const SECRET = "whsec_mafer_test_secret";
@@ -120,6 +121,19 @@ describe("webhooks de Stripe", () => {
     const o = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
     expect(o).toMatchObject({ status: "CONFIRMED", paymentStatus: "PAID" });
     expect((await prisma.product.findUniqueOrThrow({ where: { id: fx.cookie.id } })).soldCount).toBe(2);
+  });
+
+  it("envía un solo correo de confirmación al cliente cuando el pago queda registrado", async () => {
+    testOutbox.length = 0;
+    const { order } = await pendingOrder();
+    const event = sessionEvent("checkout.session.completed", "cs_test_1", {}, "evt_correo_1");
+    await sendWebhook(event);
+    await sendWebhook(event);
+    await vi.waitFor(() => expect(testOutbox.some((m) => m.subject.startsWith("Recibimos tu pago"))).toBe(true));
+    const mails = testOutbox.filter((m) => m.subject.startsWith("Recibimos tu pago"));
+    expect(mails).toHaveLength(1);
+    expect(mails[0].text).toContain("Total pagado");
+    expect(mails[0].action?.url).toContain(`/cuenta/pedidos/${order.id}`);
   });
 
   it("mantiene pendiente un pago asíncrono hasta su confirmación", async () => {

@@ -28,7 +28,7 @@ export function AdminOrders() {
     <>
       <PageHeader title="Pedidos" subtitle="Consulta y actualiza el estado operativo de cada pedido." />
       <form className="mb-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); set("q", q.trim()); }}>
-        <input aria-label="Buscar pedidos" className="campo max-w-xs" placeholder="Número (MF-000001), correo o apellido" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input aria-label="Buscar pedidos" className="campo max-w-xs" placeholder="Número (AC-000001), correo o apellido" value={q} onChange={(e) => setQ(e.target.value)} />
         <select aria-label="Estado" className="campo w-auto" value={status} onChange={(e) => set("estado", e.target.value)}>
           <option value="">Todos los estados</option>
           {Object.entries(ORDER_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

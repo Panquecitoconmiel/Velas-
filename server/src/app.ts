@@ -28,8 +28,8 @@ export function createApp() {
       crossOriginResourcePolicy: { policy: "same-site" },
       contentSecurityPolicy: {
         directives: {
-          // Imágenes propias, subidas o con URL https definida en el panel.
-          "img-src": ["'self'", "data:", "https:"],
+          // Imágenes propias, subidas, con URL https y vistas previas locales (blob:) al subir fotos.
+          "img-src": ["'self'", "data:", "blob:", "https:"],
           "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
           "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
           // Permite el envío del navegador a Stripe Checkout.

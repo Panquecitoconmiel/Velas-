@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!client/.env.production
+server/models
+server/uploads/*
+!server/uploads/.gitkeep
+**/*.tsbuildinfo
+.git
+coverage

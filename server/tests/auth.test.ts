@@ -80,7 +80,7 @@ describe("recuperación de contraseña y verificación de correo", () => {
     await createUser("ana@example.com");
     const res = await request(app).post("/api/v1/auth/forgot-password").send({ email: "ana@example.com" });
     expect(res.status).toBe(200);
-    const token = tokenFrom(testOutbox.at(-1)!.text);
+    const token = tokenFrom(testOutbox.at(-1)!.action!.url);
 
     const reset = await request(app).post("/api/v1/auth/reset-password").send({ token, password: "nueva1234", confirmPassword: "nueva1234" });
     expect(reset.status).toBe(200);
@@ -99,7 +99,7 @@ describe("recuperación de contraseña y verificación de correo", () => {
     await createUser("ana@example.com");
     await request(app).post("/api/v1/auth/forgot-password").send({ email: "ana@example.com" });
     await prisma.authToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
-    const token = tokenFrom(testOutbox.at(-1)!.text);
+    const token = tokenFrom(testOutbox.at(-1)!.action!.url);
     const res = await request(app).post("/api/v1/auth/reset-password").send({ token, password: "nueva1234", confirmPassword: "nueva1234" });
     expect(res.status).toBe(400);
   });
@@ -107,7 +107,7 @@ describe("recuperación de contraseña y verificación de correo", () => {
   it("verifica el correo con el enlace enviado al registrarse", async () => {
     const agent = request.agent(app);
     await agent.post("/api/v1/auth/register").send(valid);
-    const token = tokenFrom(testOutbox.at(-1)!.text);
+    const token = tokenFrom(testOutbox.at(-1)!.action!.url);
     expect((await agent.post("/api/v1/auth/verify-email").send({ token })).status).toBe(200);
     expect((await agent.get("/api/v1/auth/me")).body.user.emailVerified).toBe(true);
   });
@@ -130,5 +130,16 @@ describe("autorización por roles", () => {
     const agent = await login("ana@example.com");
     const res = await agent.post("/api/v1/auth/logout").set("Origin", "https://sitio-malicioso.example");
     expect(res.status).toBe(403);
+  });
+});
+
+describe("correo con la marca", () => {
+  it("escapa el contenido y agrega el botón", async () => {
+    const { renderHtml } = await import("../src/services/mail.service.js");
+    const html = renderHtml({ to: "a@b.mx", subject: "x", text: "Hola <script>alert(1)</script>", action: { label: "Ver", url: "https://tienda.mx/a?b=1&c=2" } }, "Auroma Candles");
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("&lt;script&gt;");
+    expect(html).toContain('href="https://tienda.mx/a?b=1&amp;c=2"');
+    expect(html).toContain("auroma-logo.png");
   });
 });

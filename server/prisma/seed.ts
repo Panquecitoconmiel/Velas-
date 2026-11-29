@@ -52,6 +52,10 @@ async function settings() {
 }
 
 async function main() {
+  // Arranque en producción: solo se cargan los datos iniciales si la base está vacía.
+  if (process.argv.includes("--if-empty") && (await prisma.storeSettings.count()) > 0) {
+    return console.info("· Base de datos con datos: no se carga el catálogo inicial.");
+  }
   await settings();
   await retireOldDemo();
 
