@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Clock, Heart, MessageCircle, PackageCheck, ShoppingBag } from "lucide-react";
+import { Check, Clock, Flower2, HandHeart, Heart, Hourglass, MessageCircle, PackageCheck, Scale, ShoppingBag } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ProductTabs } from "../components/ProductTabs";
@@ -7,6 +7,7 @@ import { Breadcrumbs, ErrorState, Price, ProductImage, QuantityStepper, Spinner 
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { errorMessage, useCartActions, useStore } from "../hooks/useShop";
+import { quickFacts } from "../lib/details";
 import { delta, money, prepTime } from "../lib/format";
 import { whatsappLink } from "../lib/whatsapp";
 import { api, ApiError } from "../services/api";
@@ -159,6 +160,7 @@ function ProductView({ product }: { product: Product }) {
     onError: (e) => notify(errorMessage(e), "error"),
   });
 
+  const facts = useMemo(() => quickFacts(product.details), [product.details]);
   const unit = useMemo(() => estimate(product, variantId, sel), [product, variantId, sel]);
   const customizations = product.options.filter((o) => o.isRequired || sel[o.id]);
 
@@ -203,15 +205,33 @@ function ProductView({ product }: { product: Product }) {
       <div className="grid gap-10 lg:grid-cols-2">
         {/* Galería */}
         <div className="lg:sticky lg:top-32 lg:self-start">
-          <div className="group vela-brillo relative" onTouchStart={() => undefined}>
+          <div className="group arco vela-brillo relative aspect-[4/5] sm:aspect-square" onTouchStart={() => undefined}>
             <span className="vela-halo" aria-hidden="true" />
-            <ProductImage src={product.images[image]?.url} alt={product.images[image]?.alt ?? product.name} className="vela-img relative aspect-square w-full p-6" />
+            <span className="absolute inset-x-[10%] top-[13%] bottom-[9%]">
+              <ProductImage
+                key={image}
+                src={product.images[image]?.url}
+                alt={product.images[image]?.alt ?? product.name}
+                className="vela-img size-full animate-aparecer"
+              />
+            </span>
+            {product.images.length > 1 && (
+              <span className="absolute right-5 bottom-4 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-cafe-500 tabular-nums backdrop-blur-sm">
+                {image + 1} / {product.images.length}
+              </span>
+            )}
           </div>
           {product.images.length > 1 && (
-            <div className="mt-3 flex gap-2">
+            <div className="mt-4 flex justify-center gap-2.5">
               {product.images.map((img, i) => (
-                <button key={img.url} onClick={() => setImage(i)} aria-label={`Ver imagen ${i + 1}`} aria-pressed={image === i} className={`size-20 overflow-hidden rounded-xl border-2 bg-crema-50 ${image === i ? "border-rosa-600" : "border-crema-200 hover:border-empolvado"}`}>
-                  <ProductImage src={img.url} alt="" className="size-full p-1" />
+                <button
+                  key={img.url}
+                  onClick={() => setImage(i)}
+                  aria-label={`Ver foto ${i + 1} de ${product.images.length}`}
+                  aria-pressed={image === i}
+                  className={`size-[4.5rem] overflow-hidden rounded-t-full rounded-b-xl border bg-gradient-to-b from-crema-50 to-rosa-100 p-1.5 transition sm:size-20 ${image === i ? "border-oro shadow-[0_0_0_2px_var(--color-crema-100),0_0_0_3px_var(--color-oro)]" : "border-crema-300 opacity-75 hover:opacity-100"}`}
+                >
+                  <ProductImage src={img.url} alt="" className="size-full" />
                 </button>
               ))}
             </div>
@@ -228,12 +248,28 @@ function ProductView({ product }: { product: Product }) {
           </div>
           <p className="mt-5 text-lg leading-relaxed text-cafe-500">{product.shortDescription}</p>
 
+          {(facts.peso || facts.horas || facts.aroma) && (
+            <dl className="mt-6 grid grid-cols-3 divide-x divide-crema-300 rounded-2xl border border-crema-300 bg-crema-50/70 py-3.5 text-center">
+              {[
+                { Icon: Scale, k: "Peso", v: facts.peso },
+                { Icon: Hourglass, k: "Duración", v: facts.horas ? `Hasta ${facts.horas} h` : null },
+                { Icon: Flower2, k: "Aroma", v: facts.aroma },
+              ].filter((f) => f.v).map(({ Icon, k, v }) => (
+                <div key={k} className="px-2">
+                  <dt className="flex items-center justify-center gap-1 text-[11px] font-bold text-cafe-400"><Icon className="size-3.5 text-oro" aria-hidden="true" />{k}</dt>
+                  <dd className="mt-1 font-display text-[15px] leading-tight font-semibold text-cafe-900">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
           <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <li className="flex items-center gap-1.5"><Clock className="size-4 text-rosa-600" /> {prepTime(product.prepTimeHours)}</li>
             <li className="flex items-center gap-1.5">
               <PackageCheck className="size-4 text-rosa-600" />
               {!product.inStock ? <span className="font-semibold text-error">Agotado por ahora</span> : product.inventoryMode === "MADE_TO_ORDER" ? "Se prepara bajo pedido" : product.lowStock ? <span className="font-semibold text-aviso">¡Últimas piezas!</span> : "Disponible"}
             </li>
+            <li className="flex items-center gap-1.5"><HandHeart className="size-4 text-rosa-600" /> Hecha a mano en CDMX</li>
           </ul>
 
           <div className="tarjeta mt-7 p-5 sm:p-6">

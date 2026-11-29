@@ -133,7 +133,7 @@ export default function Catalog({ promotions = false }: { promotions?: boolean }
             <ErrorState message="No pudimos cargar el catálogo." onRetry={refetch} />
           ) : data && data.items.length > 0 ? (
             <>
-              <ProductGrid products={data.items} />
+              <ProductGrid products={data.items} feature />
               <Pagination page={data.page} totalPages={data.totalPages} onChange={(p) => update({ pagina: String(p) })} />
             </>
           ) : (

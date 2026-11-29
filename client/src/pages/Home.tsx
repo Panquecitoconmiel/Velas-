@@ -10,6 +10,8 @@ import { useCategories, useStore } from "../hooks/useShop";
 import { asset } from "../lib/asset";
 import { SEASONS, useSeason } from "../lib/seasons";
 import { whatsappLink } from "../lib/whatsapp";
+import { money } from "../lib/format";
+import type { Product } from "../types";
 import { api } from "../services/api";
 
 const PASTEL = ["bg-rosa-100", "bg-celeste", "bg-vainilla", "bg-durazno-100"];
@@ -47,13 +49,13 @@ function Section({ id, title, intro, link, band, children }: {
   );
 }
 
-function ProductSection(props: { query: Record<string, string | number>; title: string; intro?: string; link?: { to: string; label: string }; hideIfEmpty?: boolean; band?: boolean; id?: string }) {
-  const { query, hideIfEmpty, ...section } = props;
+function ProductSection(props: { query: Record<string, string | number>; title: string; intro?: string; link?: { to: string; label: string }; hideIfEmpty?: boolean; band?: boolean; id?: string; feature?: boolean }) {
+  const { query, hideIfEmpty, feature, ...section } = props;
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["products", query], queryFn: () => api.products(query) });
   if (isLoading) return <Section {...section}><Spinner /></Section>;
   if (isError) return <Section {...section}><ErrorState message="No pudimos cargar los productos." onRetry={refetch} /></Section>;
   if (!data?.items.length && hideIfEmpty) return null;
-  return <Section {...section}>{data?.items.length ? <ProductGrid products={data.items} /> : <p className="text-sm text-cafe-500">Pronto tendremos novedades aquí.</p>}</Section>;
+  return <Section {...section}>{data?.items.length ? <ProductGrid products={data.items} feature={feature} /> : <p className="text-sm text-cafe-500">Pronto tendremos novedades aquí.</p>}</Section>;
 }
 
 const PROMESAS = [
@@ -61,6 +63,47 @@ const PROMESAS = [
   { Icon: Gift, title: "Personalizadas", text: "Nombres, fecha y colores para los recuerdos de tu evento." },
   { Icon: ShieldCheck, title: "Pago seguro o por WhatsApp", text: "Paga con tarjeta o cotiza tu pedido por mayoreo." },
 ];
+
+/**
+ * Vitrina de la portada: hasta tres velas destacadas de la temporada sobre una repisa dorada, dentro del arco
+ * del logotipo. Al cambiar las fotos o las destacadas desde el panel, la portada se actualiza sola.
+ */
+function HeroVitrina({ items }: { items: Product[] }) {
+  const [main, left, right] = items;
+  const side = "absolute bottom-[13%] w-[38%] transition duration-700 hover:-translate-y-2 hover:drop-shadow-[0_0_22px_rgb(255_200_120/0.55)]";
+  return (
+    <div className="relative order-first mx-auto aspect-square w-full max-w-[34rem] md:order-none">
+      <div className="arco-linea absolute inset-x-[12%] top-[2%] bottom-[16%]" aria-hidden="true" />
+      <div className="arco-linea absolute inset-x-[15.5%] top-[5.5%] bottom-[16%] opacity-50" aria-hidden="true" />
+      <div className="halo-vela absolute top-[8%] left-1/2 aspect-square w-[82%] rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-brillo)_42%,transparent)_0%,transparent_64%)]" aria-hidden="true" />
+      {!main && <img src={asset("/marca/auroma-llama.webp")} alt="" className="vela-flota absolute inset-x-[34%] top-[22%] opacity-90" />}
+      {left && (
+        <Link to={`/producto/${left.slug}`} className={`${side} left-[1%] z-10`} aria-label={left.name}>
+          <img src={asset(left.images[0].url)} alt="" className="aspect-square w-full object-contain drop-shadow-[0_22px_22px_rgb(0_0_0/0.5)]" />
+        </Link>
+      )}
+      {right && (
+        <Link to={`/producto/${right.slug}`} className={`${side} right-[1%] z-10`} aria-label={right.name}>
+          <img src={asset(right.images[0].url)} alt="" className="aspect-square w-full object-contain drop-shadow-[0_22px_22px_rgb(0_0_0/0.5)]" />
+        </Link>
+      )}
+      {main && (
+        <Link to={`/producto/${main.slug}`} className="group absolute inset-x-[22%] bottom-[11%] z-20 block" aria-label={`${main.name}, ${money(main.effectivePriceCents)}`}>
+          <img src={asset(main.images[0].url)} alt="" className="vela-flota aspect-square w-full object-contain drop-shadow-[0_30px_34px_rgb(0_0_0/0.55)]" />
+          {/* Etiqueta de regalo con nombre y precio */}
+          <span className="etiqueta-regalo absolute -right-[18%] top-[18%] hidden rotate-[4deg] items-center gap-2 bg-noche-texto py-2 pr-4 pl-6 text-left text-noche shadow-[0_12px_24px_-8px_rgb(0_0_0/0.6)] transition group-hover:rotate-0 sm:flex">
+            <span className="absolute left-[9px] top-1/2 size-2 -translate-y-1/2 rounded-full bg-noche/25" aria-hidden="true" />
+            <span>
+              <span className="block font-display text-[15px] leading-tight font-semibold">{main.name}</span>
+              <span className="block text-[13px] font-bold text-oro">{money(main.effectivePriceCents)}</span>
+            </span>
+          </span>
+        </Link>
+      )}
+      <div className="repisa absolute inset-x-[4%] bottom-[10%] z-0" aria-hidden="true" />
+    </div>
+  );
+}
 
 export default function Home() {
   const { data: categories } = useCategories();
@@ -75,9 +118,11 @@ export default function Home() {
   const waText = `¡Hola, ${store?.storeName ?? "Auroma Candles"}! Quiero información sobre sus velas.`;
   // La foto de la portada es la principal de la primera vela de la temporada (o de una destacada):
   // al cambiar las fotos desde el panel, la portada se actualiza sola.
-  const heroQuery = season.category ? { category: season.category, pageSize: 1, sort: "popular" } : { featured: "true", pageSize: 1, sort: "popular" };
+  const heroQuery = season.category
+    ? { category: season.category, featured: "true", pageSize: 3, sort: "price_desc" }
+    : { featured: "true", pageSize: 3, sort: "price_desc" };
   const { data: heroData } = useQuery({ queryKey: ["products", heroQuery], queryFn: () => api.products(heroQuery) });
-  const heroImage = heroData?.items[0]?.images[0]?.url;
+  const vitrina = heroData?.items.filter((p) => p.images[0]) ?? [];
   const ctaTo = season.category ? `/categoria/${season.category}` : eventos.length ? "#eventos" : "/catalogo";
 
   return (
@@ -98,15 +143,7 @@ export default function Home() {
               </a>
             </div>
           </div>
-          <div className="relative order-first flex justify-center md:order-none">
-            <div className="halo-vela absolute top-[2%] left-1/2 aspect-square w-[min(92vw,34rem)] rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-brillo)_45%,transparent)_0%,transparent_65%)]" aria-hidden="true" />
-            {heroImage ? (
-              <img src={asset(heroImage)} alt="" className="vela-flota relative aspect-square w-[min(78vw,32rem)] object-contain drop-shadow-[0_30px_40px_rgb(0_0_0/0.45)]" />
-            ) : (
-              <img src={asset("/marca/auroma-llama.webp")} alt="" className="vela-flota relative w-[min(40vw,14rem)] opacity-90" />
-            )}
-            <div className="absolute bottom-[4%] left-1/2 h-6 w-[min(55vw,20rem)] -translate-x-1/2 rounded-[50%] bg-black/30 blur-md" aria-hidden="true" />
-          </div>
+          <HeroVitrina items={vitrina} />
         </div>
       </section>
 
@@ -133,6 +170,7 @@ export default function Home() {
           intro="Para regalar, intercambiar o decorar. Apártalas con tiempo: se producen en lotes pequeños."
           link={{ to: `/categoria/${season.category}`, label: "Ver toda la colección" }}
           hideIfEmpty
+          feature
         />
       )}
 

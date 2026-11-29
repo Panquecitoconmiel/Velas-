@@ -3,7 +3,7 @@ import { delta, longDate, money, parseMoney, prepTime } from "./format";
 
 describe("formato de moneda y fechas", () => {
   it("formatea centavos como pesos mexicanos", () => {
-    expect(money(156000)).toBe("$1,560.00");
+    expect(money(156000)).toBe("$1,560");
     expect(money(2550)).toBe("$25.50");
   });
 
@@ -16,7 +16,7 @@ describe("formato de moneda y fechas", () => {
   });
 
   it("muestra recargos con signo y oculta los nulos", () => {
-    expect(delta(5000)).toBe("+$50.00");
+    expect(delta(5000)).toBe("+$50");
     expect(delta(0)).toBe("");
   });
 

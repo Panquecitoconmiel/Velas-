@@ -1,9 +1,10 @@
 import type { OrderStatus, PaymentStatus } from "../types";
 
 const mxn = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+const mxnEntero = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
-/** 12345 → "$123.45" */
-export const money = (cents: number) => mxn.format(cents / 100);
+/** 12345 → "$123.45"; 42000 → "$420" (los pesos cerrados se muestran sin centavos). */
+export const money = (cents: number) => (cents % 100 === 0 ? mxnEntero : mxn).format(cents / 100);
 
 /** "2026-10-28" → "miércoles 28 de octubre de 2026" (sin desfases de zona horaria). */
 export function longDate(dateOnly: string) {
