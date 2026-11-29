@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Clock, Heart, MessageCircle, PackageCheck, ShoppingBag } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ProductTabs } from "../components/ProductTabs";
 import { Breadcrumbs, ErrorState, Price, ProductImage, QuantityStepper, Spinner } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -170,7 +171,7 @@ function ProductView({ product }: { product: Product }) {
       return [`${o.name}: ${Array.isArray(v) ? v.map(label).join(", ") : o.type === "TEXT" ? String(v) : label(String(v))}`];
     });
     return [
-      `¡Hola, ${store?.storeName ?? "Mafer"}! Me interesa cotizar:`,
+      `¡Hola, ${store?.storeName ?? "Auroma Candles"}! Me interesa cotizar:`,
       "",
       `• ${qty} × ${product.name}${variant ? ` (${variant.name})` : ""}`,
       ...details.map((d) => `  ${d}`),
@@ -209,8 +210,8 @@ function ProductView({ product }: { product: Product }) {
           {product.images.length > 1 && (
             <div className="mt-3 flex gap-2">
               {product.images.map((img, i) => (
-                <button key={img.url} onClick={() => setImage(i)} aria-label={`Ver imagen ${i + 1}`} aria-pressed={image === i} className={`size-20 overflow-hidden rounded-xl border-2 ${image === i ? "border-rosa-600" : "border-transparent"}`}>
-                  <ProductImage src={img.url} alt="" className="size-full bg-rosa-100 p-1" />
+                <button key={img.url} onClick={() => setImage(i)} aria-label={`Ver imagen ${i + 1}`} aria-pressed={image === i} className={`size-20 overflow-hidden rounded-xl border-2 bg-crema-50 ${image === i ? "border-rosa-600" : "border-crema-200 hover:border-empolvado"}`}>
+                  <ProductImage src={img.url} alt="" className="size-full p-1" />
                 </button>
               ))}
             </div>
@@ -225,7 +226,7 @@ function ProductView({ product }: { product: Product }) {
             <Price cents={product.effectivePriceCents} originalCents={product.salePriceCents ? product.priceCents : null} />
             {product.variants.length > 0 && <span className="ml-2 text-sm text-cafe-400">precio base</span>}
           </div>
-          <p className="mt-5 leading-relaxed text-cafe-500">{product.description}</p>
+          <p className="mt-5 text-lg leading-relaxed text-cafe-500">{product.shortDescription}</p>
 
           <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <li className="flex items-center gap-1.5"><Clock className="size-4 text-rosa-600" /> {prepTime(product.prepTimeHours)}</li>
@@ -276,6 +277,7 @@ function ProductView({ product }: { product: Product }) {
           <p className="mt-3 text-xs text-cafe-400">El precio final se confirma en el carrito con la información más reciente.</p>
         </div>
       </div>
+      <ProductTabs description={product.description} details={product.details} care={store?.careGuide} />
     </div>
   );
 }

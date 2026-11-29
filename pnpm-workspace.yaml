@@ -10,3 +10,4 @@ onlyBuiltDependencies:
   - prisma
   - esbuild
   - "@tailwindcss/oxide"
+  - sharp

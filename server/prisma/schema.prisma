@@ -187,6 +187,8 @@ model Product {
   slug              String        @unique
   shortDescription  String        @db.VarChar(255)
   description       String        @db.Text
+  /// Ficha técnica: un dato por renglón (peso, duración, aroma…).
+  details           String?       @db.Text
   priceCents        Int
   salePriceCents    Int?
   categoryId        String
@@ -539,6 +541,8 @@ model StoreSettings {
   pricesIncludeTax         Boolean  @default(true)
   taxRatePercent           Decimal? @db.Decimal(5, 2) // solo si los precios NO incluyen impuestos
   cancellationPolicy       String?  @db.Text
+  /// Recomendaciones de uso y cuidado: se muestran en la pestaña de cada producto.
+  careGuide                String?  @db.Text
   updatedAt                DateTime @updatedAt
 }
 

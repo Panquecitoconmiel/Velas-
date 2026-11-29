@@ -72,7 +72,13 @@ export default function Home() {
     .filter((s) => s.category && s.id !== season.id)
     .map((s) => byslug.get(s.category!))
     .filter((c) => c && c.productCount > 0);
-  const waText = `¡Hola, ${store?.storeName ?? "Mafer"}! Quiero cotizar velas para mi evento.`;
+  const waText = `¡Hola, ${store?.storeName ?? "Auroma Candles"}! Quiero información sobre sus velas.`;
+  // La foto de la portada es la principal de la primera vela de la temporada (o de una destacada):
+  // al cambiar las fotos desde el panel, la portada se actualiza sola.
+  const heroQuery = season.category ? { category: season.category, pageSize: 1, sort: "popular" } : { featured: "true", pageSize: 1, sort: "popular" };
+  const { data: heroData } = useQuery({ queryKey: ["products", heroQuery], queryFn: () => api.products(heroQuery) });
+  const heroImage = heroData?.items[0]?.images[0]?.url;
+  const ctaTo = season.category ? `/categoria/${season.category}` : eventos.length ? "#eventos" : "/catalogo";
 
   return (
     <>
@@ -86,7 +92,7 @@ export default function Home() {
             <h1 className="mt-4 text-[2.9rem] leading-[0.98] font-semibold text-noche-texto sm:text-[4.4rem] lg:text-[5.2rem]">{season.title}</h1>
             <p className="mx-auto mt-6 max-w-xl text-[17px] leading-relaxed text-noche-texto/80 md:mx-0">{season.subtitle}</p>
             <div className="mt-9 flex flex-wrap justify-center gap-3 md:justify-start">
-              <Link to={season.category ? `/categoria/${season.category}` : "#eventos"} className="btn bg-brillo px-8 py-3.5 text-[15px] font-bold text-noche hover:brightness-110">{season.cta}</Link>
+              <Link to={ctaTo} className="btn bg-brillo px-8 py-3.5 text-[15px] font-bold text-noche hover:brightness-110">{season.category || eventos.length ? season.cta : "Ver catálogo"}</Link>
               <a href={whatsappLink(store?.whatsapp, waText)} target="_blank" rel="noreferrer noopener" className="btn border border-noche-texto/35 px-7 py-3.5 text-[15px] font-bold text-noche-texto hover:bg-noche-texto/10">
                 <MessageCircle className="size-4" /> Cotizar por WhatsApp
               </a>
@@ -94,13 +100,17 @@ export default function Home() {
           </div>
           <div className="relative order-first flex justify-center md:order-none">
             <div className="halo-vela absolute top-[2%] left-1/2 aspect-square w-[min(92vw,34rem)] rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-brillo)_45%,transparent)_0%,transparent_65%)]" aria-hidden="true" />
-            <img src={asset(season.hero)} alt="" className="vela-flota relative w-[min(78vw,32rem)] drop-shadow-[0_30px_40px_rgb(0_0_0/0.45)]" />
+            {heroImage ? (
+              <img src={asset(heroImage)} alt="" className="vela-flota relative aspect-square w-[min(78vw,32rem)] object-contain drop-shadow-[0_30px_40px_rgb(0_0_0/0.45)]" />
+            ) : (
+              <img src={asset("/marca/auroma-llama.webp")} alt="" className="vela-flota relative w-[min(40vw,14rem)] opacity-90" />
+            )}
             <div className="absolute bottom-[4%] left-1/2 h-6 w-[min(55vw,20rem)] -translate-x-1/2 rounded-[50%] bg-black/30 blur-md" aria-hidden="true" />
           </div>
         </div>
       </section>
 
-      {/* Lo que distingue a Mafer */}
+      {/* Lo que distingue a Auroma */}
       <section className="relative border-b border-rosa-100 bg-white">
         <ul className="contenedor grid divide-rosa-100 py-6 sm:grid-cols-3 sm:divide-x">
           {PROMESAS.map(({ Icon, title, text }) => (
@@ -146,7 +156,7 @@ export default function Home() {
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-[2rem] bg-rosa-100 p-8 sm:p-10">
             <h2 className="titulo-dulce">¿Una vela para regalar?</h2>
-            <p className="mt-3 text-[16px] leading-relaxed text-cafe-700">Elige tu vela, agrégala al carrito y paga con tarjeta. Puedes pedir caja de regalo y tarjeta con mensaje.</p>
+            <p className="mt-3 text-[16px] leading-relaxed text-cafe-700">Elige tu vela, agrégala al carrito y paga con tarjeta, o pídela por WhatsApp. Te la entregamos o pasas por ella.</p>
             <Link to="/catalogo" className="btn-primario mt-6 px-7">Comprar por pieza</Link>
           </div>
           <div className="rounded-[2rem] bg-noche p-8 text-noche-texto sm:p-10">
@@ -159,7 +169,7 @@ export default function Home() {
         </div>
       </section>
 
-      <ProductSection query={{ featured: "true", pageSize: 8, sort: "popular" }} title="Favoritas de nuestras clientas" link={{ to: "/catalogo", label: "Ver catálogo" }} />
+      {!season.category && <ProductSection query={{ featured: "true", pageSize: 8, sort: "popular" }} title="Favoritas de nuestras clientas" link={{ to: "/catalogo", label: "Ver catálogo" }} />}
       <ProductSection query={{ category: "aromaticas", pageSize: 4, sort: "popular" }} title="Aromáticas para todo el año" intro="Rosa velvet, flores en gel, matcha y cereza en vasos de vidrio reutilizables." link={{ to: "/categoria/aromaticas", label: "Ver aromáticas" }} hideIfEmpty band />
       {season.id !== "AMOR" && <ProductSection query={{ category: "amor-y-amistad", pageSize: 4, sort: "popular" }} title="Amor y amistad" intro="Corazones, flores y velas que parecen postre (no son comestibles)." link={{ to: "/categoria/amor-y-amistad", label: "Ver todas" }} hideIfEmpty />}
 

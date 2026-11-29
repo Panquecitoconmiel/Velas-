@@ -34,6 +34,7 @@ export function toPublicProduct(p: ProductWithRelations) {
     slug: p.slug,
     shortDescription: p.shortDescription,
     description: p.description,
+    details: p.details,
     priceCents: p.priceCents,
     salePriceCents: p.salePriceCents != null && p.salePriceCents < p.priceCents ? p.salePriceCents : null,
     effectivePriceCents: effectivePrice(p),

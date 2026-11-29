@@ -53,7 +53,7 @@ export function AdminLayout() {
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-rosa-100 bg-white/95 px-4 backdrop-blur lg:hidden">
           <button className="grid size-10 place-items-center rounded-full hover:bg-crema-200" onClick={() => setOpen(true)} aria-label="Abrir menú"><Menu className="size-5" /></button>
-          <span className="font-display text-lg font-semibold text-rosa-600">Mafer <span className="text-sm font-medium text-cafe-500">Panel</span></span>
+          <span className="flex items-center gap-2"><Logo size="sm" /><span className="text-sm font-medium text-cafe-500">Panel</span></span>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8"><Outlet /></main>
       </div>

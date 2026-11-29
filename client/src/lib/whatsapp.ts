@@ -8,7 +8,7 @@ export function whatsappLink(phone: string | null | undefined, text: string) {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
-export function cartMessage(cart: Cart, storeName = "Mafer") {
+export function cartMessage(cart: Cart, storeName = "Auroma Candles") {
   const lines = cart.items.map((it) => {
     const extra = [it.variantName, ...it.customizations.map((c) => `${c.optionName}: ${c.value}`)].filter(Boolean).join(" · ");
     return `• ${it.quantity} × ${it.product.name}${extra ? ` (${extra})` : ""} — ${money(it.lineTotalCents)}`;

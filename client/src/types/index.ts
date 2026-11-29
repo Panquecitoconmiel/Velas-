@@ -41,6 +41,8 @@ export interface Product {
   slug: string;
   shortDescription: string;
   description: string;
+  /** Ficha técnica: un dato por renglón. */
+  details: string | null;
   priceCents: number;
   salePriceCents: number | null;
   effectivePriceCents: number;
@@ -117,6 +119,8 @@ export interface StoreSettings {
   cancellationPolicy: string | null;
   /** AUTO, BASE, NAVIDAD, AMOR, MUERTOS o HALLOWEEN */
   season: string;
+  /** Recomendaciones de uso y cuidado (se muestran en cada producto). */
+  careGuide: string | null;
   paymentsEnabled: boolean;
   currency: string;
 }

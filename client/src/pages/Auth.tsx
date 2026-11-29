@@ -2,23 +2,18 @@ import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Logo } from "../components/Logo";
 import { asset } from "../lib/asset";
 import { Alert, Field, LoadingButton, Spinner } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { api, ApiError, DEMO_MODE } from "../services/api";
 
-/** Diseño de autenticación: ilustración + tarjeta (inspirado en la referencia visual de Mafer). */
-function AuthShell({ title, subtitle, children, image = asset("/productos/velas/velvet-cocoa.webp") }: { title: string; subtitle?: string; children: ReactNode; image?: string }) {
+/** Diseño de autenticación: ilustración + tarjeta (inspirado en la referencia visual de Auroma Candles). */
+function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <div className="contenedor flex justify-center py-8 sm:py-14">
       <div className="grid w-full max-w-4xl overflow-hidden rounded-[2rem] bg-crema-50 shadow-[var(--shadow-elevada)] md:grid-cols-2">
-        <div className="rayas relative grid h-48 place-items-center overflow-hidden md:h-auto">
-          <img src={image} alt="" className="h-[85%] w-auto max-w-[80%] object-contain drop-shadow-[0_16px_18px_rgb(122_77_58/0.22)] md:h-auto md:w-[72%]" />
-          
-          <div className="absolute bottom-6 left-6 hidden rounded-2xl bg-white/85 px-4 py-3 backdrop-blur md:block">
-            <Logo tagline />
-          </div>
+        <div className="relative grid h-56 place-items-center overflow-hidden bg-[#f1ebe1] md:h-auto">
+          <img src={asset("/marca/auroma-logo.webp")} alt="Auroma Candles · Ilumina tus momentos" className="h-[92%] w-auto object-contain md:h-auto md:w-[86%]" />
         </div>
         <div className="px-6 pt-2 pb-8 sm:px-10 md:py-12">
           <h1 className="text-center text-3xl md:text-left">{title}</h1>
@@ -67,8 +62,8 @@ export function Login() {
       {DEMO_MODE && (
         <div className="mb-5 rounded-xl bg-rosa-50 p-4 text-sm">
           <p className="font-bold text-cafe-900">Demostración</p>
-          <p className="mt-1 text-cafe-500">Para ver el panel administrativo entra con <strong className="text-cafe-700">admin@demo.mafer</strong> y la contraseña <strong className="text-cafe-700">demo1234</strong>. También puedes crear una cuenta de cliente de prueba.</p>
-          <button type="button" className="btn-secundario btn-sm mt-3" onClick={() => { setEmail("admin@demo.mafer"); setPassword("demo1234"); }}>Usar cuenta de demostración</button>
+          <p className="mt-1 text-cafe-500">Para ver el panel administrativo entra con <strong className="text-cafe-700">admin@demo.auroma</strong> y la contraseña <strong className="text-cafe-700">demo1234</strong>. También puedes crear una cuenta de cliente de prueba.</p>
+          <button type="button" className="btn-secundario btn-sm mt-3" onClick={() => { setEmail("admin@demo.auroma"); setPassword("demo1234"); }}>Usar cuenta de demostración</button>
         </div>
       )}
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
@@ -108,7 +103,7 @@ export function Register() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   return (
-    <AuthShell title="Crear cuenta" subtitle="Guarda tus direcciones, favoritos y sigue tus pedidos." image={asset("/productos/velas/recuerdo-boda-frasco.webp")}>
+    <AuthShell title="Crear cuenta" subtitle="Guarda tus direcciones, favoritos y sigue tus pedidos.">
       <form className="space-y-4" onSubmit={submit} noValidate>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nombre" autoComplete="given-name" required value={f.firstName} onChange={set("firstName")} error={err("firstName")} />
@@ -136,7 +131,7 @@ export function ForgotPassword() {
   const [email, setEmail] = useState("");
   const m = useMutation({ mutationFn: () => api.forgot(email.trim()) });
   return (
-    <AuthShell title="Recuperar contraseña" subtitle="Te enviaremos un enlace para crear una nueva." image={asset("/productos/velas/ambar.webp")}>
+    <AuthShell title="Recuperar contraseña" subtitle="Te enviaremos un enlace para crear una nueva.">
       {m.isSuccess ? (
         <Alert kind="exito">{m.data.message}</Alert>
       ) : (
@@ -159,7 +154,7 @@ export function ResetPassword() {
   const m = useMutation({ mutationFn: () => api.reset({ token, password, confirmPassword: confirm }) });
   const fe = m.error instanceof ApiError ? m.error.fieldErrors : {};
   return (
-    <AuthShell title="Nueva contraseña" image={asset("/productos/velas/ambar.webp")}>
+    <AuthShell title="Nueva contraseña">
       {!token ? (
         <Alert kind="error">El enlace no es válido. Solicita uno nuevo.</Alert>
       ) : m.isSuccess ? (

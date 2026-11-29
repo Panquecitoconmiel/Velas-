@@ -12,3 +12,6 @@ server/uploads/*
 .idea/
 *.tsbuildinfo
 !client/.env.demo
+
+# Modelo para quitar fondos (se descarga solo)
+server/models/

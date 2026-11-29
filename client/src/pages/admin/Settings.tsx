@@ -12,7 +12,7 @@ import { adminApi, ApiError } from "../../services/api";
 interface Settings {
   storeName: string; slogan: string; contactEmail: string | null; contactPhone: string | null; whatsapp: string | null; instagramUrl: string | null; facebookUrl: string | null;
   pickupAddress: string | null; businessHours: string | null; pickupEnabled: boolean; deliveryEnabled: boolean; deliveryFeeCents: number | null; freeDeliveryMinCents: number | null;
-  deliveryCoverage: string | null; minLeadHours: number; maxAdvanceDays: number; closedWeekdays: number[]; pricesIncludeTax: boolean; taxRatePercent: string | null; cancellationPolicy: string | null; season: string;
+  deliveryCoverage: string | null; minLeadHours: number; maxAdvanceDays: number; closedWeekdays: number[]; pricesIncludeTax: boolean; taxRatePercent: string | null; cancellationPolicy: string | null; careGuide: string | null; season: string;
 }
 interface Slot { id: string; label: string; startTime: string; endTime: string; capacity: number; isActive: boolean; sortOrder: number }
 const DAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
@@ -43,10 +43,10 @@ export default function AdminSettings() {
     mutationFn: () => {
       // Solo se envían los campos editables (el servidor rechaza campos internos como id o updatedAt).
       const { storeName, slogan, contactEmail, contactPhone, whatsapp, instagramUrl, facebookUrl, pickupAddress, businessHours,
-        pickupEnabled, deliveryEnabled, deliveryCoverage, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, cancellationPolicy } = s!;
+        pickupEnabled, deliveryEnabled, deliveryCoverage, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, cancellationPolicy, careGuide } = s!;
       return adminApi.send("PUT", "/settings", {
         storeName, slogan, contactEmail, contactPhone, whatsapp, instagramUrl, facebookUrl, pickupAddress, businessHours,
-        pickupEnabled, deliveryEnabled, deliveryCoverage, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, cancellationPolicy,
+        pickupEnabled, deliveryEnabled, deliveryCoverage, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, cancellationPolicy, careGuide,
         deliveryFeeCents: fee ? parseMoney(fee) : null,
         freeDeliveryMinCents: freeMin ? parseMoney(freeMin) : null,
         taxRatePercent: s!.taxRatePercent ? Number(s!.taxRatePercent) : null,
@@ -154,6 +154,14 @@ export default function AdminSettings() {
           <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" className="size-5 accent-rosa-600" checked={s.pricesIncludeTax} onChange={(e) => setS({ ...s, pricesIncludeTax: e.target.checked })} /> Los precios ya incluyen impuestos</label>
           {!s.pricesIncludeTax && <Field label="Tasa de impuesto (%)" inputMode="decimal" {...text("taxRatePercent")} hint="Confírmala con tu contador." />}
           <TextArea label="Política de cancelación" rows={4} {...text("cancellationPolicy")} />
+        </section>
+
+        <section className="tarjeta space-y-4 p-5 xl:col-span-2">
+          <div>
+            <h2 className="text-lg">Recomendaciones de uso y cuidado</h2>
+            <p className="text-sm text-cafe-500">Aparecen en la pestaña «Uso y cuidado» de cada vela.</p>
+          </div>
+          <TextArea label="Recomendaciones" rows={10} {...text("careGuide")} hint="Una recomendación por renglón. Escribe «Título: texto» para resaltar el título; deja una línea en blanco antes de una nota final." />
         </section>
 
         <div className="space-y-3 xl:col-span-2">

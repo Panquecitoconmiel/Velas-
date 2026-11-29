@@ -6,7 +6,7 @@ import * as shop from "../controllers/shop.controller.js";
 import { requireAdmin, requireAuth } from "../middleware/auth.js";
 import { authLimiter } from "../middleware/security.js";
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
 
 export const api = Router();
 

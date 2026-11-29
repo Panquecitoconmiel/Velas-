@@ -100,9 +100,10 @@ export const api = {
 export const adminApi = {
   get: <T>(path: string, params: Record<string, string | number | undefined> = {}) => http<T>(`/admin${path}${qs(params)}`),
   send: <T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, json?: unknown) => http<T>(`/admin${path}`, { method, json }),
-  async upload(file: File) {
+  /** Sube una foto; por omisión el servidor le quita el fondo. */
+  async upload(file: File, { removeBackground = true }: { removeBackground?: boolean } = {}) {
     const form = new FormData();
     form.append("image", file);
-    return http<{ url: string }>("/admin/uploads", { method: "POST", body: form });
+    return http<{ url: string; backgroundRemoved?: boolean; warning?: string }>(`/admin/uploads${removeBackground ? "" : "?fondo=conservar"}`, { method: "POST", body: form });
   },
 };

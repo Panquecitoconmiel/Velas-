@@ -37,6 +37,7 @@ export function publicSettings(s: Settings) {
     closedWeekdays: s.closedWeekdays,
     pricesIncludeTax: s.pricesIncludeTax,
     cancellationPolicy: s.cancellationPolicy,
+    careGuide: s.careGuide,
     season: s.season,
     paymentsEnabled: env.stripeEnabled,
     currency: env.STRIPE_CURRENCY,

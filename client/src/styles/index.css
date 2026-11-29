@@ -4,6 +4,7 @@
 @theme {
   /* Tipografía redondeada y amigable para títulos; Nunito para lectura */
   --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
+  --font-script: "Pinyon Script", "Brush Script MT", cursive;
   --font-sans: "Nunito Variable", "Nunito", ui-sans-serif, system-ui, sans-serif;
 
   /* Paleta base «Velvet cocoa»: #56131B, #71142A, #A77F60, #E3C8AE.
@@ -33,6 +34,10 @@
   --color-durazno-100: #f1e2d4;
   --color-menta: #6d8a5a;
   --color-dorado: #a77f60;
+
+  /* Dorado del logotipo de Auroma Candles */
+  --color-oro: #9c6b43;
+  --color-oro-claro: #e8c79c;
 
   /* Portada (fondo oscuro de temporada) */
   --color-noche: #56131b;
@@ -208,3 +213,9 @@ html[data-season="AMOR"] {
   100% { transform: translate3d(var(--deriva), 105vh, 0) rotate(var(--giro)); }
 }
 @media (prefers-reduced-motion: reduce) { .nieve { display: none; } }
+
+/* Texto con el degradado dorado del logotipo. */
+.texto-oro {
+  background: linear-gradient(100deg, #8a5a35 0%, #c99a6b 38%, #e9c99e 52%, #b07d52 70%, #8a5a35 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}

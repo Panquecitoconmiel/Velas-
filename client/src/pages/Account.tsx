@@ -63,7 +63,7 @@ export function AccountOverview() {
   const recent = orders?.slice(0, 3) ?? [];
   return (
     <div>
-      {params.get("bienvenida") && <div className="mb-6"><Alert kind="exito">¡Bienvenida a Mafer! Tu cuenta está lista.</Alert></div>}
+      {params.get("bienvenida") && <div className="mb-6"><Alert kind="exito">¡Bienvenida a Auroma Candles! Tu cuenta está lista.</Alert></div>}
       <VerifyBanner />
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="tarjeta p-5"><p className="text-sm text-cafe-500">Pedidos</p><p className="mt-1 font-display text-3xl">{orders?.length ?? "—"}</p></div>

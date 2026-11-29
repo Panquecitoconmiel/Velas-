@@ -13,10 +13,13 @@ const schema = z.object({
   STRIPE_PUBLISHABLE_KEY: z.string().optional().default(""),
   STRIPE_WEBHOOK_SECRET: z.string().optional().default(""),
   STRIPE_CURRENCY: z.string().toLowerCase().default("mxn"),
-  MAIL_FROM: z.string().default("Mafer <no-reply@example.com>"),
+  MAIL_FROM: z.string().default("Auroma Candles <no-reply@example.com>"),
   STORE_TIMEZONE: z.string().default("America/Mexico_City"),
   /** Carpeta de imágenes subidas. En Railway apunta a un volumen persistente (p. ej. /data/uploads). */
   UPLOAD_DIR: z.string().optional(),
+  /** Modelo para quitar el fondo de las fotos (isnet-general-use, ~170 MB). Se descarga solo la primera vez. */
+  BG_MODEL_PATH: z.string().optional(),
+  BG_MODEL_URL: z.string().url().default("https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx"),
   /** Carpeta con la tienda compilada (client/dist). En producción la API también la sirve. */
   CLIENT_DIST_DIR: z.string().optional(),
 });

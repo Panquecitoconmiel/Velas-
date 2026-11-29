@@ -25,8 +25,8 @@ const LEGAL: Record<string, { title: string; sections: [string, string][] }> = {
   terminos: {
     title: "Términos y condiciones",
     sections: [
-      ["Uso del sitio", "Al crear una cuenta o realizar una compra en Mafer aceptas utilizar el sitio de forma lícita y proporcionar información veraz."],
-      ["Cuenta", "Eres responsable de mantener la confidencialidad de tu contraseña. Mafer puede suspender cuentas que hagan un uso indebido del sitio."],
+      ["Uso del sitio", "Al crear una cuenta o realizar una compra en Auroma Candles aceptas utilizar el sitio de forma lícita y proporcionar información veraz."],
+      ["Cuenta", "Eres responsable de mantener la confidencialidad de tu contraseña. Auroma Candles puede suspender cuentas que hagan un uso indebido del sitio."],
       ["Productos", "Las fotografías e ilustraciones son representativas. Al ser productos artesanales, la decoración final puede variar ligeramente."],
     ],
   },
@@ -35,7 +35,7 @@ const LEGAL: Record<string, { title: string; sections: [string, string][] }> = {
     sections: [
       ["Datos que recabamos", "Nombre, correo electrónico, teléfono y direcciones de entrega, así como el historial de tus pedidos."],
       ["Finalidad", "Usamos tus datos para procesar y entregar tus pedidos, darte seguimiento y atender tus solicitudes."],
-      ["Pagos", "Los pagos se procesan con Stripe. Mafer no recibe ni almacena los datos completos de tu tarjeta."],
+      ["Pagos", "Los pagos se procesan con Stripe. Auroma Candles no recibe ni almacena los datos completos de tu tarjeta."],
       ["Tus derechos", "Puedes solicitar el acceso, rectificación, cancelación u oposición al tratamiento de tus datos (derechos ARCO) mediante los datos de contacto publicados en el sitio."],
     ],
   },
@@ -43,7 +43,7 @@ const LEGAL: Record<string, { title: string; sections: [string, string][] }> = {
     title: "Condiciones de compra",
     sections: [
       ["Precios", "Los precios se expresan en pesos mexicanos (MXN). El total definitivo se confirma en el resumen de compra antes de pagar."],
-      ["Fecha de entrega", "La fecha y el horario que eliges son una solicitud sujeta a disponibilidad; Mafer los confirma al preparar tu pedido."],
+      ["Fecha de entrega", "La fecha y el horario que eliges son una solicitud sujeta a disponibilidad; Auroma Candles los confirma al preparar tu pedido."],
       ["Pago", "El pedido se confirma únicamente cuando Stripe verifica el pago. Los pedidos no pagados se cancelan automáticamente al expirar la sesión de pago."],
       ["Cancelaciones y reembolsos", "Consulta la política de cancelación publicada en la sección de Ayuda. Los reembolsos se realizan al mismo método de pago."],
     ],
@@ -58,7 +58,7 @@ export function Legal() {
     <div className="contenedor max-w-3xl pt-10">
       <h1 className="text-4xl">{page.title}</h1>
       <p className="mt-4 rounded-xl bg-[#fbf0dc] p-4 text-sm font-semibold text-aviso">
-        Documento base pendiente de revisión: Mafer debe completarlo con sus datos fiscales y validarlo con asesoría legal antes de publicar la tienda.
+        Documento base pendiente de revisión: Auroma Candles debe completarlo con sus datos fiscales y validarlo con asesoría legal antes de publicar la tienda.
       </p>
       <div className="mt-8 space-y-6">
         {page.sections.map(([h, p]) => (

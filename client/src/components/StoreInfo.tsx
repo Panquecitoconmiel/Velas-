@@ -56,7 +56,7 @@ export function FAQ({ s }: { s: StoreSettings }) {
     {
       q: "¿Cómo puedo pagar?",
       a: s.paymentsEnabled
-        ? "Pagas en línea con tarjeta mediante Stripe, una plataforma de pagos segura. Mafer nunca ve ni guarda los datos de tu tarjeta."
+        ? "Pagas en línea con tarjeta mediante Stripe, una plataforma de pagos segura. Auroma Candles nunca ve ni guarda los datos de tu tarjeta."
         : "Estamos terminando de configurar el pago en línea con Stripe. Mientras tanto puedes armar tu carrito y crear tu cuenta.",
     },
     {

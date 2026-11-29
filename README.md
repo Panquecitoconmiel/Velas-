@@ -1,8 +1,23 @@
-# Mafer — Velas artesanales en línea
+# Auroma Candles — Velas artesanales en línea
 
-> «Velas artesanales para cada momento»
+> «Ilumina tus momentos»
 
-Tienda web de Mafer: velas de temporada (Navidad, Día de muertos y Amor y amistad, que incluye las velas con forma de postre), recuerdos personalizados para eventos (bautizo, baby shower, bodas, XV años) y velas aromáticas. Incluye cuentas de cliente, carrito, pedidos con fecha y horario, pago con Stripe Checkout o pedido/cotización por WhatsApp, y panel administrativo.
+Tienda web de Auroma Candles (desarrollada por Lolos Dev): velas artesanales de cera de soya, por temporadas y para eventos. Incluye cuentas de cliente, carrito, pedidos con fecha y horario, pago con Stripe Checkout o pedido por WhatsApp, y panel administrativo.
+
+El catálogo inicial tiene solo la colección de **Navidad** con el **¡Gingerbread latte!**; el resto se agrega desde el panel.
+
+### Fotos sin fondo (hasta 4 por producto)
+
+En **Panel › Productos** cada vela acepta hasta **4 fotos** (JPG, PNG o WEBP de hasta 10 MB; se pueden arrastrar varias a la vez). Al subirlas, el servidor **les quita el fondo** y las guarda como WEBP transparente, recortadas a la vela. La primera foto es la principal: se usa en el catálogo y en la portada de la temporada.
+
+- El fondo se quita en el propio servidor con el modelo abierto IS-Net (`isnet-general-use`, licencia Apache-2.0) y `onnxruntime-node`; no se envían fotos a servicios externos.
+- El modelo (~170 MB) se descarga solo la primera vez que se sube una foto y se guarda en `server/models/` (configurable con `BG_MODEL_PATH` / `BG_MODEL_URL`). Cada foto tarda unos 3 segundos y el servidor necesita alrededor de 1 GB de memoria.
+- Si no se pudo quitar el fondo (por ejemplo, sin internet la primera vez), la foto se sube tal cual y el panel lo avisa. La casilla «Quitar el fondo al subir» permite subir una foto con su fondo original.
+- Consejo: fotos sobre una superficie lisa y sin manos dan el mejor resultado (las manos se consideran parte del objeto).
+
+### Ficha del producto
+
+Cada producto muestra tres pestañas: **Descripción** (párrafos separados por una línea en blanco), **Detalles** (un dato por renglón: peso, duración, aroma…) y **Uso y cuidado** (las recomendaciones de la tienda, que se editan una sola vez en **Panel › Configuración**).
 
 ### Temporadas
 

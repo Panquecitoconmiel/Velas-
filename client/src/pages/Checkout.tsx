@@ -200,7 +200,7 @@ export default function Checkout() {
                 )}
               </fieldset>
             </div>
-            <p className="mt-4 text-xs text-cafe-400">Es la fecha que solicitas; Mafer la confirmará al preparar tu pedido.</p>
+            <p className="mt-4 text-xs text-cafe-400">Es la fecha que solicitas; Auroma Candles la confirmará al preparar tu pedido.</p>
           </Step>
 
           <Step n={3} title="Detalles adicionales" icon={<CreditCard className="size-4" />}>
@@ -219,7 +219,7 @@ export default function Checkout() {
                 {quote?.couponCode && <p className="mt-1 text-xs font-bold text-exito">Cupón {quote.couponCode} aplicado.</p>}
               </div>
               <div>
-                <label htmlFor="notas" className="etiqueta">Notas para Mafer</label>
+                <label htmlFor="notas" className="etiqueta">Notas para Auroma Candles</label>
                 <textarea id="notas" className="campo" rows={3} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Alergias, indicaciones de entrega…" />
               </div>
             </div>

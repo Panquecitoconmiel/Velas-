@@ -37,7 +37,7 @@ export const SEASONS: Record<SeasonId, Season> = {
     inline: "Navidad",
     category: "navidad",
     title: "Esta Navidad, enciende algo especial",
-    subtitle: "Pino, ponche y jengibre hechos vela: para regalar, intercambiar y vestir tu mesa de diciembre.",
+    subtitle: "Velas artesanales de cera de soya para regalar y llenar tu casa del aroma de la temporada.",
     cta: "Ver colección de Navidad",
     hero: "/productos/velas/pino-nevado.webp",
     swatches: ["#7D2826", "#EFE9D7", "#898861", "#343723"],

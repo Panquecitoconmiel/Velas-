@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ImageUploader } from "../../components/ImageUploader";
 import { Alert, ConfirmDialog, ErrorState, Field, LoadingButton, Pagination, ProductImage, Select, Spinner, TextArea } from "../../components/ui";
 import { useToast } from "../../context/ToastContext";
 import { errorMessage } from "../../hooks/useShop";
@@ -78,7 +79,7 @@ interface OptionValueForm { id?: string; label: string; price: string; isActive:
 interface OptionForm { id?: string; name: string; type: "SINGLE" | "MULTIPLE" | "TEXT"; isRequired: boolean; isActive: boolean; maxLength: string; values: OptionValueForm[] }
 interface VariantForm { id?: string; name: string; price: string; isActive: boolean }
 interface ProductApi {
-  id: string; name: string; slug: string; shortDescription: string; description: string; priceCents: number; salePriceCents: number | null; categoryId: string;
+  id: string; name: string; slug: string; shortDescription: string; description: string; details: string | null; priceCents: number; salePriceCents: number | null; categoryId: string;
   isFeatured: boolean; status: Status; isAvailable: boolean; inventoryMode: "TRACKED" | "MADE_TO_ORDER"; stock: number; lowStockThreshold: number; prepTimeHours: number;
   images: { url: string; alt: string }[];
   variants: { id: string; name: string; priceDeltaCents: number; isActive: boolean }[];
@@ -87,7 +88,7 @@ interface ProductApi {
 
 const pesos = (c: number) => (c / 100).toFixed(2);
 const blank = {
-  name: "", slug: "", shortDescription: "", description: "", price: "", salePrice: "", categoryId: "", isFeatured: false, status: "DRAFT" as Status,
+  name: "", slug: "", shortDescription: "", description: "", details: "", price: "", salePrice: "", categoryId: "", isFeatured: false, status: "DRAFT" as Status,
   isAvailable: true, inventoryMode: "MADE_TO_ORDER" as "TRACKED" | "MADE_TO_ORDER", lowStockThreshold: "5", prepTimeHours: "24",
 };
 
@@ -104,15 +105,13 @@ export function AdminProductForm() {
   const [images, setImages] = useState<{ url: string; alt: string }[]>([]);
   const [variants, setVariants] = useState<VariantForm[]>([]);
   const [options, setOptions] = useState<OptionForm[]>([]);
-  const [imageUrl, setImageUrl] = useState("");
-  const [uploading, setUploading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     if (!product) return;
     setF({
-      name: product.name, slug: product.slug, shortDescription: product.shortDescription, description: product.description,
+      name: product.name, slug: product.slug, shortDescription: product.shortDescription, description: product.description, details: product.details ?? "",
       price: pesos(product.priceCents), salePrice: product.salePriceCents != null ? pesos(product.salePriceCents) : "", categoryId: product.categoryId,
       isFeatured: product.isFeatured, status: product.status, isAvailable: product.isAvailable, inventoryMode: product.inventoryMode,
       lowStockThreshold: String(product.lowStockThreshold), prepTimeHours: String(product.prepTimeHours),
@@ -130,7 +129,7 @@ export function AdminProductForm() {
       const price = parseMoney(f.price);
       if (price == null || price <= 0) throw new ApiError(400, "Indica un precio válido.");
       const body = {
-        name: f.name, ...(f.slug && { slug: f.slug }), shortDescription: f.shortDescription, description: f.description,
+        name: f.name, ...(f.slug && { slug: f.slug }), shortDescription: f.shortDescription, description: f.description, details: f.details.trim() || null,
         priceCents: price, salePriceCents: f.salePrice ? parseMoney(f.salePrice) : null, categoryId: f.categoryId, isFeatured: f.isFeatured, status: f.status,
         isAvailable: f.isAvailable, inventoryMode: f.inventoryMode, lowStockThreshold: Number(f.lowStockThreshold) || 0, prepTimeHours: Number(f.prepTimeHours) || 0,
         images,
@@ -160,18 +159,6 @@ export function AdminProductForm() {
     onError: (e) => notify(errorMessage(e), "error"),
   });
 
-  const upload = async (file: File) => {
-    if (file.size > 5 * 1024 * 1024) return notify("La imagen supera 5 MB.", "error");
-    setUploading(true);
-    try {
-      const { url } = await adminApi.upload(file);
-      setImages((imgs) => [...imgs, { url, alt: f.name }]);
-    } catch (e) {
-      notify(errorMessage(e), "error");
-    } finally {
-      setUploading(false);
-    }
-  };
   const move = <T,>(arr: T[], i: number, d: number) => { const a = [...arr]; const [x] = a.splice(i, 1); a.splice(i + d, 0, x); return a; };
   const bind = (k: keyof typeof blank) => ({ value: String(f[k]), onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value }) });
   const err = (k: string) => errors[k]?.[0];
@@ -195,36 +182,16 @@ export function AdminProductForm() {
             <Field label="Nombre" required {...bind("name")} error={err("name")} />
             <Field label="Slug (URL)" placeholder="se genera desde el nombre" {...bind("slug")} error={err("slug")} hint="Solo minúsculas, números y guiones." />
             <Field label="Descripción breve" required maxLength={200} {...bind("shortDescription")} error={err("shortDescription")} />
-            <TextArea label="Descripción detallada" required rows={5} {...bind("description")} error={err("description")} />
+            <TextArea label="Descripción" required rows={6} {...bind("description")} error={err("description")} hint="Separa los párrafos con una línea en blanco. Aparece en la pestaña «Descripción»." />
+            <TextArea label="Detalles" rows={5} {...bind("details")} error={err("details")} placeholder={"Peso aproximado: 365 g\nDuración estimada: 55 horas\nAroma: Galleta de jengibre"} hint="Un dato por renglón. Aparece en la pestaña «Detalles»." />
           </section>
 
           <section className="tarjeta space-y-4 p-5">
-            <h2 className="text-lg">Imágenes</h2>
-            <ul className="flex flex-wrap gap-3">
-              {images.map((img, i) => (
-                <li key={img.url + i} className="relative">
-                  <ProductImage src={img.url} alt={img.alt} className="size-24 rounded-xl bg-rosa-100 p-1" />
-                  <div className="absolute inset-x-1 bottom-1 flex justify-between">
-                    <button type="button" className="grid size-7 place-items-center rounded-full bg-white/90 disabled:opacity-40" disabled={i === 0} onClick={() => setImages(move(images, i, -1))} aria-label="Mover antes"><ArrowUp className="size-3.5 -rotate-90" /></button>
-                    <button type="button" className="grid size-7 place-items-center rounded-full bg-white/90 text-error" onClick={() => setImages(images.filter((_, k) => k !== i))} aria-label="Quitar imagen"><Trash2 className="size-3.5" /></button>
-                  </div>
-                  {i === 0 && <span className="absolute top-1 left-1 rounded-full bg-cafe-900 px-2 text-[10px] font-bold text-white">Principal</span>}
-                </li>
-              ))}
-              <li>
-                <label className={`grid size-24 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-crema-300 text-cafe-400 hover:border-empolvado ${uploading ? "opacity-50" : ""}`}>
-                  <ImagePlus className="size-6" />
-                  <span className="sr-only">Subir imagen</span>
-                  <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploading} onChange={(e) => { const file = e.target.files?.[0]; if (file) upload(file); e.target.value = ""; }} />
-                </label>
-              </li>
-            </ul>
-            <p className="ayuda">JPG, PNG o WEBP de hasta 5 MB. También puedes pegar una URL https.</p>
-            <div className="flex gap-2">
-              <label className="sr-only" htmlFor="img-url">URL de imagen</label>
-              <input id="img-url" className="campo" placeholder="https://…" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} />
-              <button type="button" className="btn-secundario" disabled={!imageUrl.startsWith("https://")} onClick={() => { setImages([...images, { url: imageUrl, alt: f.name }]); setImageUrl(""); }}>Agregar</button>
+            <div>
+              <h2 className="text-lg">Fotos</h2>
+              <p className="text-sm text-cafe-500">Se les quita el fondo automáticamente para que en la tienda solo se vea la vela.</p>
             </div>
+            <ImageUploader images={images} onChange={setImages} alt={f.name} />
           </section>
 
           <section className="tarjeta space-y-3 p-5">

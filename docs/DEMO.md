@@ -11,7 +11,7 @@ Versión de la tienda de velas de Mafer para **mostrar el diseño a clientes**. 
 - Agregar al carrito, crear una cuenta de prueba y completar el checkout. Se crea un **pedido de prueba**; no se cobra nada.
 - Ver «Mi cuenta»: pedidos, direcciones y favoritos.
 - Entrar al **panel administrativo** en modo solo lectura con:
-  - correo: `admin@demo.mafer`
+  - correo: `admin@demo.auroma`
   - contraseña: `demo1234`
 
 Todo lo que hace cada visitante (carrito, cuenta, pedidos) se guarda **solo en su navegador**. No se envían correos ni se procesan pagos.

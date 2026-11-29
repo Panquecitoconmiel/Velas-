@@ -3,8 +3,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Logo } from "../components/Logo";
+import { asset } from "../lib/asset";
 import { useAuth } from "../context/AuthContext";
-import { useCart, useStore } from "../hooks/useShop";
+import { useCart, useCategories, useStore } from "../hooks/useShop";
 import { Snowfall } from "../components/SeasonDecor";
 import { useSeason } from "../lib/seasons";
 import { DEMO_MODE } from "../services/api";
@@ -12,16 +13,14 @@ import { DEMO_MODE } from "../services/api";
 /** Menú principal: la colección de la temporada vigente aparece en segundo lugar. */
 function useNav() {
   const season = useSeason();
+  const { data: categories } = useCategories();
+  // Solo las categorías que ya tienen velas; la de la temporada vigente va primero.
+  const cats = (categories ?? []).filter((c) => c.productCount > 0).sort((a, b) => Number(b.slug === season.category) - Number(a.slug === season.category));
   return [
     { to: "/", label: "Inicio", end: true },
-    ...(season.category ? [{ to: `/categoria/${season.category}`, label: season.name }] : []),
     { to: "/catalogo", label: "Catálogo", end: true },
-    { to: "/categoria/bautizo", label: "Bautizo" },
-    { to: "/categoria/baby-shower", label: "Baby shower" },
-    { to: "/categoria/bodas", label: "Bodas" },
-    { to: "/categoria/xv-y-cumpleanos", label: "XV y cumpleaños" },
-    { to: "/categoria/aromaticas", label: "Aromáticas" },
-    { to: "/promociones", label: "Promociones" },
+    ...cats.map((c) => ({ to: `/categoria/${c.slug}`, label: c.name, end: false })),
+    { to: "/promociones", label: "Promociones", end: false },
   ];
 }
 
@@ -154,7 +153,7 @@ function Header() {
             <SearchBox id="buscar-escritorio" />
           </div>
         </div>
-        <Link to="/" aria-label="Mafer — inicio" className="justify-self-center">
+        <Link to="/" aria-label="Auroma Candles — inicio" className="justify-self-center">
           <Logo />
         </Link>
         <div className="flex items-center justify-end gap-1 text-rosa-600">
@@ -234,8 +233,7 @@ function Footer() {
       <div className="bg-rosa-100 text-cafe-700">
         <div className="contenedor grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="flex flex-col items-start">
-            <Logo tagline align="start" />
-            <p className="mt-4 max-w-xs font-display text-lg text-cafe-700">«{s?.slogan ?? "Velas artesanales para cada momento"}»</p>
+            <img src={asset("/marca/auroma-logo.webp")} alt={`${s?.storeName ?? "Auroma Candles"} · ${s?.slogan ?? "Ilumina tus momentos"}`} className="w-48 rounded-2xl bg-[#f1ebe1] p-2" loading="lazy" />
             {social.length > 0 && (
               <div className="mt-5 flex gap-2">
                 {social.map(({ href, label, Icon }) => (
@@ -250,7 +248,6 @@ function Footer() {
             <h2 className={col}>Tienda</h2>
             <ul className="space-y-2 text-sm">
               <li><Link className={link} to="/catalogo">Catálogo completo</Link></li>
-              <li><Link className={link} to="/categoria/aromaticas">Velas aromáticas</Link></li>
               <li><Link className={link} to="/promociones">Promociones</Link></li>
               <li><Link className={link} to="/cuenta/pedidos">Mis pedidos</Link></li>
             </ul>
@@ -273,7 +270,7 @@ function Footer() {
           </div>
         </div>
         <div className="border-t border-rosa-200">
-          <p className="contenedor py-5 text-xs text-cafe-500">© {new Date().getFullYear()} Mafer. Pagos procesados de forma segura por Stripe.</p>
+          <p className="contenedor py-5 text-xs text-cafe-500">© {new Date().getFullYear()} Auroma Candles. Pagos procesados de forma segura por Stripe.</p>
         </div>
       </div>
     </footer>
@@ -284,7 +281,7 @@ function DemoNotice() {
   if (DEMO_MODE) {
     return (
       <div className="bg-coral px-4 py-2 text-center text-[13px] font-semibold text-white">
-        Sitio de demostración: las imágenes son ilustrativas y no se procesan pedidos ni pagos reales.
+        Sitio de demostración: no se procesan pedidos ni pagos reales.
       </div>
     );
   }

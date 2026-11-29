@@ -7,6 +7,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import { ApiError } from "./services/api";
 import "@fontsource-variable/fraunces";
+import "@fontsource/pinyon-script";
 import "@fontsource-variable/nunito";
 import "./styles/index.css";
 

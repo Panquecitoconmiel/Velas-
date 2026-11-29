@@ -16,7 +16,7 @@ const BASE = import.meta.env.BASE_URL; // "/" o "/Mafer-Bake/"
 const asset = (url: string | null | undefined) => (url && url.startsWith("/") ? BASE + url.slice(1) : url ?? null);
 const withAssets = <T extends Json>(p: T): T => ({ ...p, images: p.images?.map((i: Json) => ({ ...i, url: asset(i.url) })) });
 
-export const DEMO_ADMIN = { email: "admin@demo.mafer", password: "demo1234" };
+export const DEMO_ADMIN = { email: "admin@demo.auroma", password: "demo1234" };
 
 // ───────── Almacenamiento local seguro ─────────
 const KEY = "mafer-demo-v1";
@@ -56,7 +56,7 @@ const products = data.products.map((p) => withAssets(p as Json));
 const bySlug = new Map(products.map((p) => [p.slug, p]));
 const byId = new Map(products.map((p) => [p.id, p]));
 
-const ADMIN_USER = { id: "demo-admin", email: DEMO_ADMIN.email, firstName: "Mafer", lastName: "Demo", phone: null, role: "ADMIN", emailVerified: true, createdAt: new Date().toISOString() };
+const ADMIN_USER = { id: "demo-admin", email: DEMO_ADMIN.email, firstName: "Auroma", lastName: "Demo", phone: null, role: "ADMIN", emailVerified: true, createdAt: new Date().toISOString() };
 
 function currentUser(): Json | null {
   const s = load();

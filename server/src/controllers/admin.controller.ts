@@ -6,6 +6,7 @@ import { prisma } from "../config/prisma.js";
 import * as admin from "../services/admin.service.js";
 import { createRefund } from "../services/payment.service.js";
 import { getSettings } from "../services/settings.service.js";
+import { removeBackground } from "../services/background.service.js";
 import { randomToken } from "../utils/crypto.js";
 import { badRequest } from "../utils/errors.js";
 import { parseDateOnly } from "../utils/format.js";
@@ -109,12 +110,32 @@ const SIGNATURES: { ext: string; test: (b: Buffer) => boolean }[] = [
   { ext: "webp", test: (b) => b.subarray(0, 4).toString("ascii") === "RIFF" && b.subarray(8, 12).toString("ascii") === "WEBP" },
 ];
 
+/**
+ * Sube una foto de producto. Por omisión le quita el fondo (WEBP transparente);
+ * con ?fondo=conservar se guarda tal cual. Si no se puede quitar el fondo, se guarda
+ * la original y se avisa en la respuesta.
+ */
 export async function uploadImage(req: Request, res: Response) {
   const file = req.file;
   if (!file) throw badRequest("Adjunta una imagen.");
   const sig = SIGNATURES.find((s) => s.test(file.buffer));
   if (!sig) throw badRequest("Formato no permitido. Usa JPG, PNG o WEBP.");
-  const name = `${Date.now()}-${randomToken(8)}.${sig.ext}`;
-  await writeFile(path.join(UPLOAD_DIR, name), file.buffer);
-  res.status(201).json({ url: `/uploads/${name}` });
+  const stamp = `${Date.now()}-${randomToken(8)}`;
+  if (req.query.fondo !== "conservar") {
+    try {
+      const cut = await removeBackground(file.buffer);
+      await writeFile(path.join(UPLOAD_DIR, `${stamp}.webp`), cut);
+      return res.status(201).json({ url: `/uploads/${stamp}.webp`, backgroundRemoved: true });
+    } catch (e) {
+      console.warn("[fondo] No se pudo quitar el fondo:", e instanceof Error ? e.message : e);
+      await writeFile(path.join(UPLOAD_DIR, `${stamp}.${sig.ext}`), file.buffer);
+      return res.status(201).json({
+        url: `/uploads/${stamp}.${sig.ext}`,
+        backgroundRemoved: false,
+        warning: "Se subió la foto, pero no se pudo quitar el fondo. Revisa la conexión del servidor e inténtalo de nuevo.",
+      });
+    }
+  }
+  await writeFile(path.join(UPLOAD_DIR, `${stamp}.${sig.ext}`), file.buffer);
+  res.status(201).json({ url: `/uploads/${stamp}.${sig.ext}`, backgroundRemoved: false });
 }
