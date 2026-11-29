@@ -1,3 +1,4 @@
+import { whatsappUrl } from "../lib/whatsapp";
 import { Camera as Instagram, ChevronDown, Globe as Facebook, LayoutDashboard, LogOut, Menu, MessageCircle, Package, Search, ShoppingBag, User, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
@@ -222,7 +223,7 @@ function Footer() {
   const social = [
     s?.instagramUrl && { href: s.instagramUrl, label: "Instagram", Icon: Instagram },
     s?.facebookUrl && { href: s.facebookUrl, label: "Facebook", Icon: Facebook },
-    s?.whatsapp && { href: `https://wa.me/${s.whatsapp.replace(/\D/g, "")}`, label: "WhatsApp", Icon: MessageCircle },
+    s?.whatsapp && { href: whatsappUrl(s.whatsapp), label: "WhatsApp", Icon: MessageCircle },
   ].filter(Boolean) as { href: string; label: string; Icon: typeof Instagram }[];
 
   const col = "mb-3 font-display text-base font-semibold text-cafe-900";

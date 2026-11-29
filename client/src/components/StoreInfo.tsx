@@ -1,3 +1,4 @@
+import { whatsappUrl } from "../lib/whatsapp";
 import { Clock, Mail, MapPin, MessageCircle, Phone, Truck } from "lucide-react";
 import { money } from "../lib/format";
 import type { StoreSettings } from "../types";
@@ -94,7 +95,7 @@ export function FAQ({ s }: { s: StoreSettings }) {
 export function ContactInfo({ s }: { s: StoreSettings }) {
   const rows = [
     s.contactPhone && { Icon: Phone, label: s.contactPhone, href: `tel:${s.contactPhone.replace(/\s/g, "")}` },
-    s.whatsapp && { Icon: MessageCircle, label: `WhatsApp ${s.whatsapp}`, href: `https://wa.me/${s.whatsapp.replace(/\D/g, "")}` },
+    s.whatsapp && { Icon: MessageCircle, label: `Pedidos por WhatsApp: ${s.whatsapp}`, href: whatsappUrl(s.whatsapp) },
     s.contactEmail && { Icon: Mail, label: s.contactEmail, href: `mailto:${s.contactEmail}` },
     s.pickupAddress && { Icon: MapPin, label: s.pickupAddress },
   ].filter(Boolean) as { Icon: typeof Phone; label: string; href?: string }[];

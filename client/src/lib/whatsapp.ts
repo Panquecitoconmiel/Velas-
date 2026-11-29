@@ -2,10 +2,15 @@ import { money } from "./format";
 import type { Cart } from "../types";
 
 /** Enlace de WhatsApp con mensaje. Sin número configurado, WhatsApp deja elegir el contacto. */
-export function whatsappLink(phone: string | null | undefined, text: string) {
+/** Enlace al chat de WhatsApp. Los números de México de 10 dígitos se completan con la lada 52. */
+export function whatsappUrl(phone: string | null | undefined) {
   let digits = (phone ?? "").replace(/\D/g, "");
   if (digits.length === 10) digits = `52${digits}`; // número de México sin lada de país
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${digits}`;
+}
+
+export function whatsappLink(phone: string | null | undefined, text: string) {
+  return `${whatsappUrl(phone)}?text=${encodeURIComponent(text)}`;
 }
 
 export function cartMessage(cart: Cart, storeName = "Auroma Candles") {
