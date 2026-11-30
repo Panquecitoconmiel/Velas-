@@ -9,7 +9,6 @@ import { useAuth } from "../context/AuthContext";
 import { useCart, useCategories, useStore } from "../hooks/useShop";
 import { Snowfall } from "../components/SeasonDecor";
 import { useSeason } from "../lib/seasons";
-import { DEMO_MODE } from "../services/api";
 
 /** Menú principal: la colección de la temporada vigente aparece en segundo lugar. */
 function useNav() {
@@ -257,7 +256,6 @@ function Footer() {
             <h2 className={col}>Ayuda</h2>
             <ul className="space-y-2 text-sm">
               <li><Link className={link} to="/ayuda#entregas">Pedidos y entregas</Link></li>
-              <li><Link className={link} to="/ayuda#preguntas">Preguntas frecuentes</Link></li>
               <li><Link className={link} to="/ayuda#contacto">Contacto</Link></li>
             </ul>
           </div>
@@ -271,22 +269,16 @@ function Footer() {
           </div>
         </div>
         <div className="border-t border-rosa-200">
-          <p className="contenedor py-5 text-xs text-cafe-500">© {new Date().getFullYear()} Auroma Candles. Velas artesanales hechas a mano en la Ciudad de México. <Link to="/ingresar?volver=/admin" className="ml-2 underline-offset-2 hover:underline">Acceso administración</Link></p>
+          <p className="contenedor py-5 text-xs text-cafe-500">© {new Date().getFullYear()} Auroma Candles · Ilumina tus momentos. <Link to="/ingresar?volver=/admin" className="ml-2 underline-offset-2 hover:underline">Acceso administración</Link></p>
         </div>
       </div>
     </footer>
   );
 }
 
+/** Aviso opcional en la parte superior (VITE_DEMO_NOTICE). Desactivado en la tienda y en la vitrina. */
 function DemoNotice() {
-  if (DEMO_MODE) {
-    return (
-      <div className="bg-coral px-4 py-2 text-center text-[13px] font-semibold text-white">
-        Sitio de demostración: no se procesan pedidos ni pagos reales.
-      </div>
-    );
-  }
-  if (import.meta.env.VITE_DEMO_NOTICE === "false") return null;
+  if (import.meta.env.VITE_DEMO_NOTICE !== "true") return null;
   return (
     <div className="bg-coral px-4 py-2 text-center text-[13px] font-semibold text-white">
       Sitio en desarrollo: productos, precios e imágenes de demostración.

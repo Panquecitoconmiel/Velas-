@@ -1,93 +1,30 @@
 import { whatsappUrl } from "../lib/whatsapp";
-import { Clock, Mail, MapPin, MessageCircle, Phone, Truck } from "lucide-react";
+import { Camera as Instagram, Clock, Mail, MapPin, MessageCircle, Phone, Truck } from "lucide-react";
 import { money } from "../lib/format";
 import type { StoreSettings } from "../types";
 
-const DAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
-
-/** Información de pedidos y entregas, generada a partir de la configuración real de la tienda. */
+/**
+ * Pedidos y entregas: solo los datos que la tienda configuró en el panel (dirección, horarios, número),
+ * sin textos inventados. Las tarjetas sin dato no se muestran.
+ */
 export function DeliveryInfo({ s }: { s: StoreSettings }) {
-  const days = Math.ceil(s.minLeadHours / 24);
+  const cards = [
+    s.whatsapp && { Icon: MessageCircle, title: "Pedidos por WhatsApp", body: <a href={whatsappUrl(s.whatsapp)} target="_blank" rel="noreferrer noopener" className="font-semibold text-cafe-900 hover:text-rosa-600">{s.contactPhone || s.whatsapp}</a> },
+    s.deliveryHours?.length && { Icon: Truck, title: "Horario de entregas", body: <span className="font-semibold text-cafe-900">{s.deliveryHours.join(" · ")}</span> },
+    s.businessHours && { Icon: Clock, title: "Horario de atención", body: <span className="font-semibold text-cafe-900">{s.businessHours}</span> },
+    s.pickupAddress && { Icon: MapPin, title: "Dirección", body: <span className="font-semibold text-cafe-900">{s.pickupAddress}</span> },
+    s.deliveryEnabled && s.deliveryFeeCents != null && { Icon: Truck, title: "Envío a domicilio", body: <span className="font-semibold text-cafe-900">{money(s.deliveryFeeCents)}{s.deliveryCoverage ? ` · ${s.deliveryCoverage}` : ""}</span> },
+  ].filter(Boolean) as { Icon: typeof Clock; title: string; body: React.ReactNode }[];
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div className="tarjeta p-6">
-        <MapPin className="mb-3 size-6 text-rosa-600" />
-        <h3 className="text-lg">Recoger en tienda</h3>
-        {s.pickupEnabled ? (
-          <p className="mt-2 text-sm text-cafe-500">
-            {s.pickupAddress ? <>Recoge tu pedido en <strong className="text-cafe-700">{s.pickupAddress}</strong> en la fecha y horario que elijas.</> : "Disponible. La dirección de recogida se mostrará en la confirmación de tu pedido."}
-          </p>
-        ) : (
-          <p className="mt-2 text-sm text-cafe-500">Por el momento no está disponible.</p>
-        )}
-      </div>
-      <div className="tarjeta p-6">
-        <Truck className="mb-3 size-6 text-rosa-600" />
-        <h3 className="text-lg">Entrega a domicilio</h3>
-        {s.deliveryEnabled && s.deliveryFeeCents != null ? (
-          <p className="mt-2 text-sm text-cafe-500">
-            Costo de envío: <strong className="text-cafe-700">{money(s.deliveryFeeCents)}</strong>
-            {s.freeDeliveryMinCents != null && <> · Gratis en compras desde {money(s.freeDeliveryMinCents)}</>}.
-            {s.deliveryCoverage && <> Cobertura: {s.deliveryCoverage}</>}
-          </p>
-        ) : (
-          <p className="mt-2 text-sm text-cafe-500">Muy pronto. Por ahora puedes recoger tu pedido en tienda.</p>
-        )}
-      </div>
-      <div className="tarjeta p-6 sm:col-span-2">
-        <Clock className="mb-3 size-6 text-rosa-600" />
-        <h3 className="text-lg">Anticipación y horarios</h3>
-        <p className="mt-2 text-sm text-cafe-500">
-          Recibimos pedidos con al menos {s.minLeadHours < 24 ? `${s.minLeadHours} horas` : `${days} día${days > 1 ? "s" : ""}`} de anticipación y hasta {s.maxAdvanceDays} días antes.
-          {s.closedWeekdays.length > 0 && <> No hay entregas los {s.closedWeekdays.map((d) => DAYS[d]).join(", ")}.</>}
-          {s.businessHours && <> Horario de atención: {s.businessHours}.</>}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-export function FAQ({ s }: { s: StoreSettings }) {
-  const items = [
-    {
-      q: "¿Con cuánta anticipación debo hacer mi pedido?",
-      a: s.paymentsEnabled
-        ? `El mínimo general es de ${s.minLeadHours} horas. Cada producto indica su tiempo de preparación y el calendario de compra solo te mostrará fechas y horarios disponibles.`
-        : `Te recomendamos escribirnos con al menos ${s.minLeadHours} horas de anticipación. Al enviar tu pedido por WhatsApp acordamos la fecha y el horario de entrega.`,
-    },
-    {
-      q: "¿Cómo puedo pagar?",
-      a: s.paymentsEnabled
-        ? "Pagas en línea con tarjeta mediante Stripe, una plataforma de pagos segura. Auroma Candles nunca ve ni guarda los datos de tu tarjeta."
-        : `Arma tu pedido en el carrito y envíalo por WhatsApp${s.contactPhone ? ` al ${s.contactPhone}` : ""}. Ahí te confirmamos existencias, entrega y la forma de pago.`,
-    },
-    {
-      q: "¿Puedo personalizar mi vela?",
-      a: "Algunas piezas sí: en las Postales con aroma van los nombres DE y PARA, y en 10 Deseos eliges el color de las estrellas. En varias puedes pedirnos el aroma de nuestra lista. Para algo diferente, escríbenos por WhatsApp.",
-    },
-    {
-      q: "¿Las velas de temporada están todo el año?",
-      a: "Cada temporada tiene su propia colección y las piezas se hacen en pequeños lotes, así que te recomendamos apartar las tuyas con tiempo.",
-    },
-    {
-      q: "¿Hacen entregas a domicilio?",
-      a: s.deliveryEnabled ? `Sí${s.deliveryCoverage ? `, en ${s.deliveryCoverage}` : ""}. ${s.paymentsEnabled ? "El costo de envío se calcula al finalizar tu compra." : "Te confirmamos el costo de envío por WhatsApp."}` : "Por ahora las entregas son en tienda. Escríbenos por WhatsApp si necesitas otra opción.",
-    },
-    {
-      q: "¿Puedo cancelar o modificar mi pedido?",
-      a: s.cancellationPolicy ?? (s.paymentsEnabled ? "Si tu pedido aún está pendiente de pago, puedes cancelarlo desde «Mis pedidos». Para pedidos pagados, contáctanos lo antes posible." : "Escríbenos por WhatsApp lo antes posible y te ayudamos a cambiarlo o cancelarlo."),
-    },
-  ];
-  return (
-    <div className="divide-y divide-crema-200 rounded-[var(--radius-card)] bg-white shadow-[var(--shadow-suave)]">
-      {items.map((it) => (
-        <details key={it.q} className="group px-6 py-4 [&_summary::-webkit-details-marker]:hidden">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-[17px] text-cafe-900">
-            {it.q}
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-rosa-50 text-rosa-600 transition group-open:rotate-45" aria-hidden="true">+</span>
-          </summary>
-          <p className="mt-3 text-sm leading-relaxed text-cafe-500">{it.a}</p>
-        </details>
+      {cards.map(({ Icon, title, body }) => (
+        <div key={title} className="tarjeta flex items-start gap-4 p-6">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-rosa-100 text-rosa-600"><Icon className="size-5" /></span>
+          <div>
+            <h3 className="text-sm font-bold text-cafe-500">{title}</h3>
+            <p className="mt-1 text-[16px] leading-snug">{body}</p>
+          </div>
+        </div>
       ))}
     </div>
   );
@@ -95,17 +32,19 @@ export function FAQ({ s }: { s: StoreSettings }) {
 
 export function ContactInfo({ s }: { s: StoreSettings }) {
   const rows = [
-    s.contactPhone && { Icon: Phone, label: s.contactPhone, href: `tel:${s.contactPhone.replace(/\s/g, "")}` },
-    s.whatsapp && { Icon: MessageCircle, label: `Pedidos por WhatsApp: ${s.whatsapp}`, href: whatsappUrl(s.whatsapp) },
+    s.whatsapp && { Icon: MessageCircle, label: `WhatsApp ${s.contactPhone || s.whatsapp}`, href: whatsappUrl(s.whatsapp) },
+    s.contactPhone && { Icon: Phone, label: `Teléfono ${s.contactPhone}`, href: `tel:${s.contactPhone.replace(/\s/g, "")}` },
     s.contactEmail && { Icon: Mail, label: s.contactEmail, href: `mailto:${s.contactEmail}` },
+    s.instagramUrl && { Icon: Instagram, label: `@${s.instagramUrl.replace(/\/+$/, "").split("/").pop()}`, href: s.instagramUrl },
     s.pickupAddress && { Icon: MapPin, label: s.pickupAddress },
+    s.businessHours && { Icon: Clock, label: s.businessHours },
   ].filter(Boolean) as { Icon: typeof Phone; label: string; href?: string }[];
 
   if (rows.length === 0) {
     return <p className="text-sm text-cafe-500">Muy pronto publicaremos nuestros datos de contacto.</p>;
   }
   return (
-    <ul className="space-y-3">
+    <ul className="grid gap-3 sm:grid-cols-2">
       {rows.map(({ Icon, label, href }) => (
         <li key={label} className="flex items-center gap-3 text-sm">
           <span className="grid size-9 place-items-center rounded-full bg-rosa-100 text-rosa-600"><Icon className="size-4" /></span>

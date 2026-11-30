@@ -23,7 +23,12 @@ export async function listCategories(_req: Request, res: Response) {
 }
 
 export async function storeInfo(_req: Request, res: Response) {
-  res.json({ settings: publicSettings(await getSettings()) });
+  const [settings, slots] = await Promise.all([
+    getSettings(),
+    prisma.deliverySlot.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" }, select: { label: true } }),
+  ]);
+  // Horarios de entrega configurados en el panel (para mostrarlos tal cual en la tienda).
+  res.json({ settings: { ...publicSettings(settings), deliveryHours: slots.map((x) => x.label) } });
 }
 
 export async function availability(req: Request, res: Response) {

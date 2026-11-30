@@ -31,7 +31,7 @@ export const categories = [
   {
     slug: "navidad",
     name: "Navidad",
-    description: "Velas para regalar y llenar tu casa de Navidad.",
+    description: "",
     sortOrder: 1,
     imageUrl: "/productos/navidad/gingerbread-latte-1.webp",
   },

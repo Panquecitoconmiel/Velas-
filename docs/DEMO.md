@@ -7,7 +7,7 @@ Versión de la tienda de Auroma Candles para **mostrar el diseño a clientes**. 
 - Recorrer portada, catálogo, búsqueda y la ficha de cada vela (descripción, detalles, uso y cuidado).
 - Armar el carrito y **enviar el pedido por WhatsApp** (el mensaje se escribe solo). La tienda no cobra en línea.
 - Crear una cuenta de cliente (con WhatsApp opcional), guardar favoritos y ver **Mis compras**.
-- Entrar al **panel** con `admin@demo.auroma` / `demo1234` (o desde «Acceso administración», al pie de la página):
+- Entrar al **panel** desde «Acceso administración» (al pie de la página) con el correo y la contraseña que solo conoce la administradora (ver abajo):
   - **Registrar venta** de un pedido cerrado por WhatsApp: descuenta existencias y, si eliges a la clienta, aparece en su cuenta.
   - Ver el **Resumen** (ventas, existencias, clientes), **Clientes** (WhatsApp, compras, favoritos) y generar un **enlace para nueva contraseña**.
   - Cambiar la temporada del sitio (Configuración › Temporada del sitio).
@@ -29,6 +29,19 @@ Todo lo que hace cada visitante (cuentas, carrito, ventas de prueba) se guarda *
 
 Cada vez que subas cambios a `main` en GitHub, Cloudflare vuelve a publicar la demostración sola.
 No hay que configurar variables: la versión de Node se toma de `.node-version` y, en Cloudflare, la instalación omite la preparación de la base de datos (no se usa en la demostración).
+
+## Acceso al panel de la vitrina
+
+La contraseña no está escrita en el código. En Cloudflare Pages → proyecto → **Settings → Variables and Secrets** (entorno *Production*) agrega:
+
+| Variable | Valor |
+|---|---|
+| `VITE_DEMO_ADMIN_EMAIL` | correo de la administradora |
+| `VITE_DEMO_ADMIN_SHA256` | huella de su contraseña |
+
+Para obtener la huella, en tu computadora: `pnpm --filter ./client demo:hash` (pide la contraseña sin mostrarla e imprime la línea `VITE_DEMO_ADMIN_SHA256=…`). Después vuelve a desplegar (**Deployments → Retry deployment**). Sin estas variables, el panel de la vitrina no acepta inicios de sesión.
+
+La tienda real con base de datos (Railway) usa sus propias credenciales: las de `ADMIN_EMAIL` y `ADMIN_PASSWORD` del primer despliegue.
 
 ## Probarla en tu computadora
 

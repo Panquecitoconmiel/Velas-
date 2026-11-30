@@ -16,7 +16,19 @@ const BASE = import.meta.env.BASE_URL; // "/" o "/Mafer-Bake/"
 const asset = (url: string | null | undefined) => (url && url.startsWith("/") ? BASE + url.slice(1) : url ?? null);
 const withAssets = <T extends Json>(p: T): T => ({ ...p, images: p.images?.map((i: Json) => ({ ...i, url: asset(i.url) })) });
 
-export const DEMO_ADMIN = { email: "admin@demo.auroma", password: "demo1234" };
+/**
+ * Acceso al panel en la vitrina. El correo y la huella SHA-256 de la contraseña se definen al compilar
+ * (variables de Cloudflare Pages); la contraseña nunca está escrita en el código. Sin ellas, el panel
+ * de la vitrina no acepta inicios de sesión.
+ */
+export const DEMO_ADMIN = {
+  email: String(import.meta.env.VITE_DEMO_ADMIN_EMAIL ?? "").trim().toLowerCase(),
+  sha256: String(import.meta.env.VITE_DEMO_ADMIN_SHA256 ?? "").trim().toLowerCase(),
+};
+async function sha256(text: string) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 // ───────── Almacenamiento local seguro ─────────
 const KEY = "mafer-demo-v1";
@@ -60,7 +72,7 @@ const products = data.products.map((p) => withAssets(p as Json));
 const bySlug = new Map(products.map((p) => [p.slug, p]));
 const byId = new Map(products.map((p) => [p.id, p]));
 
-const ADMIN_USER = { id: "demo-admin", email: DEMO_ADMIN.email, firstName: "Auroma", lastName: "Demo", phone: null, role: "ADMIN", emailVerified: true, createdAt: new Date().toISOString() };
+const ADMIN_USER = { id: "demo-admin", email: DEMO_ADMIN.email, firstName: "Auroma", lastName: "Candles", phone: null, role: "ADMIN", emailVerified: true, createdAt: new Date().toISOString() };
 
 function currentUser(): Json | null {
   const s = load();
@@ -241,7 +253,7 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
   let r: RegExpMatchArray | null;
 
   // Tienda
-  if (method === "GET" && p === "/store") return { settings: { ...data.store, season: s.season ?? data.store.season, paymentsEnabled: false, emailEnabled: false } } as T;
+  if (method === "GET" && p === "/store") return { settings: { ...data.store, season: s.season ?? data.store.season, paymentsEnabled: false, emailEnabled: false, deliveryHours: (data.delivery.slots ?? []).filter((x: Json) => x.isActive !== false).map((x: Json) => x.label) } } as T;
   if (method === "GET" && p === "/categories") return { items: data.categories.map((c) => ({ ...c, imageUrl: asset(c.imageUrl) })) } as T;
   if (method === "GET" && p === "/products") return listProducts(q) as T;
   if (method === "GET" && (r = m(/^\/products\/([^/]+)$/))) {
@@ -255,7 +267,7 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
   if (p === "/auth/me") return { user: currentUser() } as T;
   if (p === "/auth/login") {
     const email = String(body.email ?? "").trim().toLowerCase();
-    if (email === DEMO_ADMIN.email && body.password === DEMO_ADMIN.password) {
+    if (DEMO_ADMIN.email && DEMO_ADMIN.sha256 && email === DEMO_ADMIN.email && (await sha256(String(body.password ?? ""))) === DEMO_ADMIN.sha256) {
       s.sessionUserId = ADMIN_USER.id;
       save();
       return { user: ADMIN_USER } as T;
@@ -269,7 +281,7 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
   }
   if (p === "/auth/register") {
     const email = String(body.email ?? "").trim().toLowerCase();
-    if (s.users.some((x) => x.email === email) || email === DEMO_ADMIN.email) throw new ApiError(409, "Ya existe una cuenta con ese correo.", "CONFLICT");
+    if (s.users.some((x) => x.email === email) || (DEMO_ADMIN.email && email === DEMO_ADMIN.email)) throw new ApiError(409, "Ya existe una cuenta con ese correo.", "CONFLICT");
     const phone = String(body.phone ?? "").trim();
     if (phone && phone.replace(/\D/g, "").length < 10) throw new ApiError(400, "Revisa los datos.", "VALIDATION", { phone: ["Escribe tu número a 10 dígitos."] });
     const now = new Date().toISOString();

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Clock, Flower2, HandHeart, Heart, Hourglass, MessageCircle, PackageCheck, Scale, ShoppingBag } from "lucide-react";
+import { Check, Clock, Flower2, Heart, Hourglass, MessageCircle, PackageCheck, Scale, ShoppingBag } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ProductTabs } from "../components/ProductTabs";
@@ -264,18 +264,17 @@ function ProductView({ product }: { product: Product }) {
           )}
 
           <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            <li className="flex items-center gap-1.5"><Clock className="size-4 text-rosa-600" /> {prepTime(product.prepTimeHours)}</li>
+            {product.prepTimeHours > 0 && <li className="flex items-center gap-1.5"><Clock className="size-4 text-rosa-600" /> {prepTime(product.prepTimeHours)}</li>}
             <li className="flex items-center gap-1.5">
               <PackageCheck className="size-4 text-rosa-600" />
               {!product.inStock ? <span className="font-semibold text-error">Agotado por ahora</span> : product.inventoryMode === "MADE_TO_ORDER" ? "Se prepara bajo pedido" : product.lowStock ? <span className="font-semibold text-aviso">¡Últimas piezas!</span> : "Disponible"}
             </li>
-            <li className="flex items-center gap-1.5"><HandHeart className="size-4 text-rosa-600" /> Hecha a mano en CDMX</li>
           </ul>
 
           <div className="tarjeta mt-7 p-5 sm:p-6">
             {(product.variants.length > 0 || product.options.length > 0) && (
               <>
-                <h2 className="mb-5 text-xl">{product.options.length ? "Personaliza tu pedido" : "Elige la presentación"}</h2>
+                <h2 className="mb-5 text-xl">{product.options.length ? "Elige tus opciones" : "Elige la presentación"}</h2>
                 <Customizer product={product} variantId={variantId} setVariantId={setVariantId} sel={sel} setSel={setSel} errors={errors} />
                 <hr className="my-6 border-crema-200" />
               </>

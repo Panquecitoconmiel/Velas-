@@ -124,6 +124,8 @@ export interface StoreSettings {
   paymentsEnabled: boolean;
   /** Hay proveedor de correo configurado (verificación y recuperación por correo). */
   emailEnabled: boolean;
+  /** Horarios de entrega configurados en el panel, tal cual. */
+  deliveryHours?: string[];
   currency: string;
 }
 

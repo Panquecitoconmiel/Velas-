@@ -7,7 +7,7 @@ import { Alert, Field, LoadingButton, Spinner } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useStore } from "../hooks/useShop";
 import { whatsappLink } from "../lib/whatsapp";
-import { api, ApiError, DEMO_MODE } from "../services/api";
+import { api, ApiError } from "../services/api";
 
 /** Diseño de autenticación: ilustración + tarjeta (inspirado en la referencia visual de Auroma Candles). */
 function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
@@ -61,13 +61,6 @@ export function Login() {
 
   return (
     <AuthShell title="Iniciar sesión" subtitle="Qué gusto verte de nuevo.">
-      {DEMO_MODE && (
-        <div className="mb-5 rounded-xl bg-rosa-50 p-4 text-sm">
-          <p className="font-bold text-cafe-900">Demostración</p>
-          <p className="mt-1 text-cafe-500">Para ver el panel administrativo entra con <strong className="text-cafe-700">admin@demo.auroma</strong> y la contraseña <strong className="text-cafe-700">demo1234</strong>. También puedes crear una cuenta de cliente de prueba.</p>
-          <button type="button" className="btn-secundario btn-sm mt-3" onClick={() => { setEmail("admin@demo.auroma"); setPassword("demo1234"); }}>Usar cuenta de demostración</button>
-        </div>
-      )}
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
         <Field label="Correo electrónico" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <PasswordField label="Contraseña" value={password} onChange={setPassword} autoComplete="current-password" />

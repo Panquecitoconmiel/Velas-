@@ -20,7 +20,7 @@ export default function CartPage() {
       <h1 className="mb-8 text-4xl">Tu carrito</h1>
       {cart.items.length === 0 ? (
         <EmptyState title="Tu carrito está vacío" icon={<ShoppingBag className="size-10" />}>
-          Descubre nuestras velas artesanales de temporada.
+          Explora el catálogo y elige tus velas.
           <div className="mt-5"><Link to="/catalogo" className="btn-primario">Ver catálogo</Link></div>
         </EmptyState>
       ) : (

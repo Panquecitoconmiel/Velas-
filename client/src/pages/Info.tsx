@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { ContactInfo, DeliveryInfo, FAQ } from "../components/StoreInfo";
+import { ContactInfo, DeliveryInfo } from "../components/StoreInfo";
 import { Spinner } from "../components/ui";
 import { useStore } from "../hooks/useShop";
 
@@ -15,7 +15,6 @@ export function Help() {
     <div className="contenedor max-w-4xl space-y-14 pt-10">
       <h1 className="text-4xl">Ayuda</h1>
       <section id="entregas"><h2 className="titulo-seccion mb-5">Pedidos y entregas</h2><DeliveryInfo s={s} /></section>
-      <section id="preguntas"><h2 className="titulo-seccion mb-5">Preguntas frecuentes</h2><FAQ s={s} /></section>
       <section id="contacto"><h2 className="titulo-seccion mb-5">Contacto</h2><div className="tarjeta p-6"><ContactInfo s={s} /></div></section>
     </div>
   );

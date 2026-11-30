@@ -56,7 +56,7 @@ export default function Catalog({ promotions = false }: { promotions?: boolean }
   const hasFilters = !!(query.q || query.minPrice || query.maxPrice || query.available);
 
   const title = promotions ? "Promociones" : category?.name ?? (slug ? "Categoría" : query.q ? `Resultados para «${query.q}»` : "Catálogo");
-  const description = promotions ? "Precios especiales por tiempo limitado." : category?.description ?? "Velas artesanales de cera de soya, hechas a mano.";
+  const description = promotions ? "Velas con precio de promoción." : category?.description ?? "";
 
   const filters = (
     <div className="space-y-6">
@@ -105,7 +105,7 @@ export default function Catalog({ promotions = false }: { promotions?: boolean }
       <Breadcrumbs items={[{ label: "Inicio", to: "/" }, { label: "Catálogo", to: slug || promotions ? "/catalogo" : undefined }, ...(slug || promotions ? [{ label: title }] : [])]} />
       <header className="mb-8">
         <h1 className="text-4xl sm:text-5xl">{title}</h1>
-        <p className="mt-2 text-cafe-500">{description}</p>
+        {description && <p className="mt-2 text-cafe-500">{description}</p>}
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[230px_1fr]">

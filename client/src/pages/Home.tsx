@@ -1,21 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { Flame, Gift, MessageCircle, ShieldCheck } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ProductGrid } from "../components/ProductCard";
 import { SeasonDecor } from "../components/SeasonDecor";
-import { ContactInfo, DeliveryInfo, FAQ } from "../components/StoreInfo";
-import { ErrorState, ProductImage, Spinner } from "../components/ui";
-import { useCategories, useStore } from "../hooks/useShop";
+import { ContactInfo, DeliveryInfo } from "../components/StoreInfo";
+import { ErrorState, Spinner } from "../components/ui";
+import { useStore } from "../hooks/useShop";
 import { asset } from "../lib/asset";
-import { SEASONS, useSeason } from "../lib/seasons";
+import { useSeason } from "../lib/seasons";
 import { whatsappLink } from "../lib/whatsapp";
 import { money } from "../lib/format";
 import type { Product } from "../types";
 import { api } from "../services/api";
 
-const PASTEL = ["bg-rosa-100", "bg-celeste", "bg-vainilla", "bg-durazno-100"];
-const EVENTOS = ["bautizo", "baby-shower", "bodas", "xv-y-cumpleanos"];
 
 /** Encabezado de sección: título a la izquierda, enlace a la derecha. */
 function Section({ id, title, intro, link, band, children }: {
@@ -57,14 +55,6 @@ function ProductSection(props: { query: Record<string, string | number>; title: 
   if (!data?.items.length && hideIfEmpty) return null;
   return <Section {...section}>{data?.items.length ? <ProductGrid products={data.items} feature={feature} /> : <p className="text-sm text-cafe-500">Pronto tendremos novedades aquí.</p>}</Section>;
 }
-
-const promesas = (pagoEnLinea: boolean) => [
-  { Icon: Flame, title: "Hechas a mano", text: "Cera de soya y aromas elegidos en pequeños lotes." },
-  { Icon: Gift, title: "Listas para regalar", text: "Cada vela va en su caja, bolsa con moño o postal." },
-  pagoEnLinea
-    ? { Icon: ShieldCheck, title: "Pago seguro o por WhatsApp", text: "Paga con tarjeta o haz tu pedido por WhatsApp." }
-    : { Icon: MessageCircle, title: "Pedidos por WhatsApp", text: "Arma tu pedido aquí y envíalo; te confirmamos entrega y pago." },
-];
 
 /**
  * Vitrina de la portada: hasta tres velas destacadas de la temporada sobre una repisa dorada, dentro del arco
@@ -108,40 +98,31 @@ function HeroVitrina({ items }: { items: Product[] }) {
 }
 
 export default function Home() {
-  const { data: categories } = useCategories();
   const { data: store } = useStore();
   const season = useSeason();
-  const byslug = new Map((categories ?? []).map((c) => [c.slug, c]));
-  const eventos = EVENTOS.map((s) => byslug.get(s)).filter((c) => c && c.productCount > 0);
-  const seasonal = (Object.values(SEASONS) as (typeof SEASONS)[keyof typeof SEASONS][])
-    .filter((s) => s.category && s.id !== season.id)
-    .map((s) => byslug.get(s.category!))
-    .filter((c) => c && c.productCount > 0);
-  const waText = `¡Hola, ${store?.storeName ?? "Auroma Candles"}! Quiero información sobre sus velas.`;
-  // La foto de la portada es la principal de la primera vela de la temporada (o de una destacada):
-  // al cambiar las fotos desde el panel, la portada se actualiza sola.
+  const waText = `¡Hola, ${store?.storeName ?? "Auroma Candles"}! Quiero hacer un pedido.`;
+  // La vitrina de la portada usa las velas destacadas de la temporada: se actualiza sola desde el panel.
   const heroQuery = season.category
     ? { category: season.category, featured: "true", pageSize: 3, sort: "price_desc" }
     : { featured: "true", pageSize: 3, sort: "price_desc" };
   const { data: heroData } = useQuery({ queryKey: ["products", heroQuery], queryFn: () => api.products(heroQuery) });
   const vitrina = heroData?.items.filter((p) => p.images[0]) ?? [];
-  const ctaTo = season.category ? `/categoria/${season.category}` : eventos.length ? "#eventos" : "/catalogo";
+  const ctaTo = season.category ? `/categoria/${season.category}` : "/catalogo";
 
   return (
     <>
-      {/* Portada de temporada: fondo oscuro, vela grande encendida */}
+      {/* Portada: nombre de la colección, el lema de la marca y la vitrina de velas */}
       <section className="relative isolate overflow-hidden bg-noche text-noche-texto">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_72%_45%,var(--color-noche-2)_0%,transparent_62%)]" aria-hidden="true" />
         <SeasonDecor key={season.id} id={season.id} />
         <div className="contenedor grid min-h-[min(86vh,46rem)] items-center gap-6 py-14 md:grid-cols-[1.15fr_1fr] md:py-20">
           <div className="relative text-center md:text-left">
-            <p className="font-semibold text-brillo">{season.category ? `Colección de ${season.inline}` : "Hechas a mano en la Ciudad de México"}</p>
-            <h1 className="mt-4 text-[2.9rem] leading-[0.98] font-semibold text-noche-texto sm:text-[4.4rem] lg:text-[5.2rem]">{season.title}</h1>
-            <p className="mx-auto mt-6 max-w-xl text-[17px] leading-relaxed text-noche-texto/80 md:mx-0">{season.subtitle}</p>
+            <p className="font-semibold text-brillo">{store?.storeName ?? "Auroma Candles"}{season.category ? ` · Colección de ${season.inline}` : ""}</p>
+            <h1 className="mt-4 font-script text-[3.6rem] leading-[1.05] font-normal text-noche-texto sm:text-[5.2rem] lg:text-[6rem]">{store?.slogan || "Ilumina tus momentos"}</h1>
             <div className="mt-9 flex flex-wrap justify-center gap-3 md:justify-start">
-              <Link to={ctaTo} className="btn bg-brillo px-8 py-3.5 text-[15px] font-bold text-noche hover:brightness-110">{season.category || eventos.length ? season.cta : "Ver catálogo"}</Link>
+              <Link to={ctaTo} className="btn bg-brillo px-8 py-3.5 text-[15px] font-bold text-noche hover:brightness-110">{season.category ? season.cta : "Ver catálogo"}</Link>
               <a href={whatsappLink(store?.whatsapp, waText)} target="_blank" rel="noreferrer noopener" className="btn border border-noche-texto/35 px-7 py-3.5 text-[15px] font-bold text-noche-texto hover:bg-noche-texto/10">
-                <MessageCircle className="size-4" /> Cotizar por WhatsApp
+                <MessageCircle className="size-4" /> Pedidos por WhatsApp
               </a>
             </div>
           </div>
@@ -149,47 +130,13 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Lo que distingue a Auroma */}
-      <section className="relative border-b border-rosa-100 bg-white">
-        <ul className="contenedor grid divide-rosa-100 py-6 sm:grid-cols-3 sm:divide-x">
-          {promesas(!!store?.paymentsEnabled).map(({ Icon, title, text }) => (
-            <li key={title} className="flex items-center gap-3.5 py-3 sm:justify-center sm:px-6">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-rosa-100 text-rosa-600"><Icon className="size-5" /></span>
-              <span>
-                <span className="block font-display text-[16px] font-semibold text-cafe-900">{title}</span>
-                <span className="block text-sm text-cafe-500">{text}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Colección de la temporada vigente */}
-      {season.category && (
-        <ProductSection
-          query={{ category: season.category, pageSize: 8, sort: "popular" }}
-          title={`Colección de ${season.inline}`}
-          intro="Para regalar, intercambiar o decorar. Apártalas con tiempo: se producen en lotes pequeños."
-          link={{ to: `/categoria/${season.category}`, label: "Ver toda la colección" }}
-          hideIfEmpty
-          feature
-        />
-      )}
-
-      {/* Recuerdos para eventos */}
-      {eventos.length > 0 && (
-        <Section id="eventos" title="Recuerdos para tu evento" intro="Velas personalizadas con nombres, fecha y los colores de tu celebración. Se venden por paquete de 10, 25 o 50 piezas.">
-          <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
-            {eventos.map((c, i) => (
-              <Link key={c!.id} to={`/categoria/${c!.slug}`} className={`group relative flex aspect-[4/5] flex-col overflow-hidden rounded-[2rem] p-5 ${PASTEL[i % PASTEL.length]} transition hover:shadow-[var(--shadow-elevada)]`}>
-                <ProductImage src={c!.imageUrl} alt="" className="mx-auto w-[86%] flex-1 transition duration-700 group-hover:scale-[1.06]" />
-                <span className="mt-2 font-display text-[1.35rem] leading-tight font-semibold text-cafe-900 sm:text-[1.6rem]">{c!.name}</span>
-                <span className="mt-1 text-sm text-cafe-500">{c!.description}</span>
-              </Link>
-            ))}
-          </div>
-        </Section>
-      )}
+      {/* Colección de la temporada vigente (o todo el catálogo) */}
+      <ProductSection
+        query={season.category ? { category: season.category, pageSize: 12, sort: "popular" } : { pageSize: 12, sort: "popular" }}
+        title={season.category ? `Colección de ${season.inline}` : "Catálogo"}
+        link={{ to: ctaTo, label: season.category ? "Ver toda la colección" : "Ver catálogo" }}
+        feature
+      />
 
       {/* Cómo pedir */}
       <section className="contenedor mt-20 sm:mt-24" id="como-pedir">
@@ -197,63 +144,32 @@ export default function Home() {
           <div className="rounded-[2rem] bg-rosa-100 p-8 sm:p-10">
             <h2 className="titulo-dulce">¿Cómo hago mi pedido?</h2>
             <ol className="mt-6 grid gap-5 sm:grid-cols-3">
-              {(store?.paymentsEnabled
-                ? ["Elige tus velas y agrégalas al carrito.", "Escoge fecha y forma de entrega.", "Paga con tarjeta de forma segura."]
-                : ["Elige tus velas y agrégalas al carrito.", "Envía tu pedido por WhatsApp: se escribe solo.", "Te confirmamos entrega y forma de pago."]
-              ).map((paso, i) => (
+              {["Elige tus velas y agrégalas al carrito.", "Envía tu pedido por WhatsApp.", "Te confirmamos tu pedido por WhatsApp."].map((paso, i) => (
                 <li key={paso}>
                   <span className="grid size-9 place-items-center rounded-full bg-rosa-600 font-display text-lg font-semibold text-white">{i + 1}</span>
                   <p className="mt-3 text-[15px] leading-relaxed text-cafe-700">{paso}</p>
                 </li>
               ))}
             </ol>
-            <Link to={ctaTo} className="btn-primario mt-7 px-7">Elegir mis velas</Link>
           </div>
-          <div className="rounded-[2rem] bg-noche p-8 text-noche-texto sm:p-10">
-            <h2 className="titulo-dulce text-noche-texto">¿Buscas algo especial?</h2>
-            <p className="mt-3 text-[16px] leading-relaxed text-noche-texto/80">Varias piezas para regalar, un aroma en particular o una duda sobre entregas: escríbenos y te ayudamos.</p>
-            <a href={whatsappLink(store?.whatsapp, waText)} target="_blank" rel="noreferrer noopener" className="btn mt-6 bg-brillo px-7 font-bold text-noche hover:brightness-110">
+          <div className="flex flex-col justify-center rounded-[2rem] bg-noche p-8 text-noche-texto sm:p-10">
+            <p className="text-sm font-semibold text-brillo">Pedidos por WhatsApp</p>
+            <p className="mt-2 font-display text-[2rem] leading-tight tabular-nums">{store?.contactPhone ?? ""}</p>
+            <a href={whatsappLink(store?.whatsapp, waText)} target="_blank" rel="noreferrer noopener" className="btn mt-6 self-start bg-brillo px-7 font-bold text-noche hover:brightness-110">
               <MessageCircle className="size-4" /> Escribir por WhatsApp
             </a>
-            {store?.contactPhone && <p className="mt-3 text-sm text-noche-texto/70">{store.contactPhone}</p>}
           </div>
         </div>
       </section>
-
-      {!season.category && <ProductSection query={{ featured: "true", pageSize: 8, sort: "popular" }} title="Favoritas de nuestras clientas" link={{ to: "/catalogo", label: "Ver catálogo" }} />}
-      <ProductSection query={{ category: "aromaticas", pageSize: 4, sort: "popular" }} title="Aromáticas para todo el año" intro="Rosa velvet, flores en gel, matcha y cereza en vasos de vidrio reutilizables." link={{ to: "/categoria/aromaticas", label: "Ver aromáticas" }} hideIfEmpty band />
-      {season.id !== "AMOR" && <ProductSection query={{ category: "amor-y-amistad", pageSize: 4, sort: "popular" }} title="Amor y amistad" intro="Corazones, flores y velas que parecen postre (no son comestibles)." link={{ to: "/categoria/amor-y-amistad", label: "Ver todas" }} hideIfEmpty />}
-
-      {seasonal.length > 0 && (
-        <Section title="Otras temporadas" intro="Aparta con tiempo las velas de tu próxima celebración.">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {seasonal.map((c, i) => (
-              <Link key={c!.id} to={`/categoria/${c!.slug}`} className={`group flex items-center gap-3 rounded-2xl p-3 ${PASTEL[(i + 1) % PASTEL.length]} hover:shadow-[var(--shadow-suave)]`}>
-                <ProductImage src={c!.imageUrl} alt="" className="size-16 shrink-0" />
-                <span className="font-display text-[16px] font-semibold text-cafe-900 group-hover:text-rosa-600">{c!.name}</span>
-              </Link>
-            ))}
-          </div>
-        </Section>
-      )}
 
       {store && (
         <>
           <Section id="entregas" title="Pedidos y entregas">
             <DeliveryInfo s={store} />
           </Section>
-          <section className="contenedor mt-20 grid gap-10 sm:mt-24 lg:grid-cols-[1.4fr_1fr]">
-            <div id="preguntas">
-              <h2 className="titulo-dulce mb-6">Preguntas frecuentes</h2>
-              <FAQ s={store} />
-            </div>
-            <div id="contacto">
-              <h2 className="titulo-dulce mb-6">Contacto</h2>
-              <div className="tarjeta p-6">
-                <ContactInfo s={store} />
-              </div>
-            </div>
-          </section>
+          <Section id="contacto" title="Contacto">
+            <div className="tarjeta p-6 sm:p-8"><ContactInfo s={store} /></div>
+          </Section>
         </>
       )}
     </>

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "build:demo": "tsc -b && vite build --mode demo",
     "preview:demo": "vite preview --mode demo",
-    "build:demo:github": "tsc -b && vite build --mode demo && node scripts/spa-fallback.mjs"
+    "build:demo:github": "tsc -b && vite build --mode demo && node scripts/spa-fallback.mjs",
+    "demo:hash": "node scripts/demo-hash.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",
