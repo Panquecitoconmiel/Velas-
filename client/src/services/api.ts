@@ -1,5 +1,5 @@
 import type {
-  Address, Cart, Category, Order, Paginated, Product, Quote, Selections, SlotAvailability, StoreSettings, User,
+  Address, Cart, Category, Order, Paginated, Product, Purchase, Quote, Selections, SlotAvailability, StoreSettings, User,
 } from "../types";
 
 const BASE = import.meta.env.VITE_API_URL ?? "/api/v1";
@@ -78,6 +78,7 @@ export const api = {
   favorites: () => http<{ items: { productId: string; name: string; slug: string; image: string | null; priceCents: number }[] }>("/account/favorites").then((r) => r.items),
   addFavorite: (productId: string) => http(`/account/favorites/${productId}`, { method: "PUT" }),
   removeFavorite: (productId: string) => http(`/account/favorites/${productId}`, { method: "DELETE" }),
+  purchases: () => http<{ items: Purchase[] }>("/account/purchases").then((r) => r.items),
 
   // Carrito
   cart: () => http<{ cart: Cart }>("/cart").then((r) => r.cart),

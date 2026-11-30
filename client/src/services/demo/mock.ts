@@ -30,8 +30,12 @@ interface State {
   orderSeq: number;
   /** Temporada elegida desde el panel de la demostración. */
   season?: string;
+  /** Ventas registradas en la demostración (solo en este navegador). */
+  sales: { id: string; productId: string; quantity: number; unitPriceCents: number; customerId: string | null; note: string; createdAt: string }[];
+  /** Existencias después de las ventas de la demostración. */
+  stock: Record<string, number>;
 }
-const fresh = (): State => ({ users: [], sessionUserId: null, cart: [], addresses: {}, favorites: {}, orders: [], orderSeq: 0 });
+const fresh = (): State => ({ users: [], sessionUserId: null, cart: [], addresses: {}, favorites: {}, orders: [], orderSeq: 0, sales: [], stock: {} });
 let memory: State | null = null;
 function load(): State {
   if (memory) return memory;
@@ -237,7 +241,7 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
   let r: RegExpMatchArray | null;
 
   // Tienda
-  if (method === "GET" && p === "/store") return { settings: { ...data.store, season: s.season ?? data.store.season } } as T;
+  if (method === "GET" && p === "/store") return { settings: { ...data.store, season: s.season ?? data.store.season, paymentsEnabled: false, emailEnabled: false } } as T;
   if (method === "GET" && p === "/categories") return { items: data.categories.map((c) => ({ ...c, imageUrl: asset(c.imageUrl) })) } as T;
   if (method === "GET" && p === "/products") return listProducts(q) as T;
   if (method === "GET" && (r = m(/^\/products\/([^/]+)$/))) {
@@ -258,6 +262,7 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
     }
     const u = s.users.find((x) => x.email === email && x.password === body.password);
     if (!u) throw new ApiError(401, "Correo o contraseña incorrectos.", "UNAUTHORIZED");
+    u.lastLoginAt = new Date().toISOString();
     s.sessionUserId = u.id;
     save();
     return { user: currentUser() } as T;
@@ -265,7 +270,10 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
   if (p === "/auth/register") {
     const email = String(body.email ?? "").trim().toLowerCase();
     if (s.users.some((x) => x.email === email) || email === DEMO_ADMIN.email) throw new ApiError(409, "Ya existe una cuenta con ese correo.", "CONFLICT");
-    const u = { id: uid(), email, firstName: body.firstName, lastName: body.lastName, phone: null, role: "CUSTOMER", emailVerified: true, createdAt: new Date().toISOString(), password: String(body.password) };
+    const phone = String(body.phone ?? "").trim();
+    if (phone && phone.replace(/\D/g, "").length < 10) throw new ApiError(400, "Revisa los datos.", "VALIDATION", { phone: ["Escribe tu número a 10 dígitos."] });
+    const now = new Date().toISOString();
+    const u = { id: uid(), email, firstName: body.firstName, lastName: body.lastName, phone: phone || null, role: "CUSTOMER", emailVerified: false, createdAt: now, lastLoginAt: now, password: String(body.password) };
     s.users.push(u);
     s.sessionUserId = u.id;
     save();
@@ -303,6 +311,10 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
     }
     save();
     return { ok: true } as T;
+  }
+  if (p === "/account/purchases") {
+    const u = requireUser();
+    return { items: s.sales.filter((x) => x.customerId === u.id).map(saleView) } as T;
   }
   if (p.startsWith("/account/favorites")) {
     const u = requireUser();
@@ -393,22 +405,61 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
       save();
       return { settings: { ...data.settings, season } } as T;
     }
+    // Ventas: se guardan en este navegador para mostrar el flujo completo.
+    if (method === "POST" && sub === "/sales") {
+      const b = body as { items: { productId: string; quantity: number }[]; customerId?: string | null; note?: string };
+      if (!b?.items?.length) throw new ApiError(400, "Agrega al menos un producto.", "VALIDATION");
+      const lines = new Map<string, number>();
+      for (const it of b.items) lines.set(it.productId, (lines.get(it.productId) ?? 0) + Number(it.quantity));
+      for (const [pid, qty] of lines) {
+        const inv = inventory().find((i) => i.id === pid);
+        if (!inv) throw new ApiError(404, "Producto no encontrado.", "NOT_FOUND");
+        if (inv.inventoryMode === "TRACKED" && qty > inv.stock) throw new ApiError(400, `No hay suficientes piezas de «${inv.name}» (quedan ${inv.stock}).`, "BAD_REQUEST");
+      }
+      let totalCents = 0;
+      for (const [pid, qty] of lines) {
+        const inv = inventory().find((i) => i.id === pid)!;
+        const unit = inv.salePriceCents ?? inv.priceCents;
+        if (inv.inventoryMode === "TRACKED") s.stock[pid] = inv.stock - qty;
+        s.sales.unshift({ id: uid(), productId: pid, quantity: qty, unitPriceCents: unit, customerId: b.customerId ?? null, note: b.note?.trim() || "Venta por WhatsApp", createdAt: new Date().toISOString() });
+        totalCents += unit * qty;
+      }
+      save();
+      return { totalCents } as T;
+    }
+    if (method === "POST" && (r = sub.match(/^\/customers\/([^/]+)\/password-link$/))) {
+      return { url: `${location.origin}${asset("/restablecer-contrasena")}?token=demostracion`, expiresInHours: 24 } as T;
+    }
     if (method !== "GET") readOnly();
     const page = (items: Json[]) => ({ items, total: items.length, page: 1, pageSize: items.length || 20, totalPages: 1 });
     const allOrders = s.orders;
     if (sub === "/dashboard") {
-      const today = new Date();
+      const now = new Date();
+      const day = (d: Date) => d.toISOString().slice(0, 10);
+      const month = day(now).slice(0, 7);
+      const sum = (rows: State["sales"]) => ({ cents: rows.reduce((a, x) => a + x.unitPriceCents * x.quantity, 0), pieces: rows.reduce((a, x) => a + x.quantity, 0) });
+      const inMonth = s.sales.filter((x) => x.createdAt.slice(0, 7) === month);
       const series = Array.from({ length: 14 }, (_, i) => {
-        const d = new Date(today.getTime() - (13 - i) * 86_400_000);
-        return { date: d.toISOString().slice(0, 10), cents: 0 };
+        const d = day(new Date(now.getTime() - (13 - i) * 86_400_000));
+        return { date: d, cents: s.sales.filter((x) => x.createdAt.slice(0, 10) === d).reduce((a, x) => a + x.unitPriceCents * x.quantity, 0) };
       });
+      const top = new Map<string, number>();
+      for (const x of inMonth) top.set(x.productId, (top.get(x.productId) ?? 0) + x.quantity);
+      const inv = inventory();
+      const tracked = inv.filter((i) => i.inventoryMode === "TRACKED" && i.status !== "ARCHIVED");
       return {
-        salesTodayCents: 0, ordersPaidToday: 0, salesMonthCents: 0, ordersPaidMonth: 0, collectedMonthCents: 0, refundedMonthCents: 0,
-        newOrdersToday: allOrders.length, pendingPayment: allOrders.filter((o) => o.status === "PENDING_PAYMENT").length,
-        inPreparation: 0, readyForDelivery: 0,
-        lowStock: data.inventory.filter((i: Json) => i.inventoryMode === "TRACKED" && i.stock <= i.lowStockThreshold),
-        topProducts: [], salesSeries: series,
-        recentOrders: allOrders.slice(0, 8).map((o) => ({ id: o.id, number: o.number, customer: customerName(o.userId), totalCents: o.totalCents, status: o.status, paymentStatus: o.paymentStatus, createdAt: o.createdAt })),
+        salesToday: sum(s.sales.filter((x) => x.createdAt.slice(0, 10) === day(now))),
+        salesMonth: sum(inMonth),
+        published: inv.filter((i) => i.status === "PUBLISHED").length,
+        drafts: inv.filter((i) => i.status === "DRAFT").length,
+        piecesInStock: tracked.reduce((a, i) => a + i.stock, 0),
+        stockValueCents: tracked.reduce((a, i) => a + i.stock * (i.salePriceCents ?? i.priceCents), 0),
+        customers: s.users.length,
+        newCustomers: s.users.filter((u) => String(u.createdAt).slice(0, 7) === month).length,
+        lowStock: tracked.filter((i) => i.stock <= i.lowStockThreshold),
+        topProducts: [...top].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([productId, quantity]) => ({ productId, name: inv.find((i) => i.id === productId)?.name ?? "Producto", quantity })),
+        salesSeries: series,
+        recentMovements: s.sales.slice(0, 8).map((x) => ({ id: x.id, type: "SALE", quantity: -x.quantity, stockAfter: 0, reason: x.note, createdAt: x.createdAt, product: inv.find((i) => i.id === x.productId)?.name ?? "Producto", totalCents: x.unitPriceCents * x.quantity, customer: x.customerId ? { id: x.customerId, name: customerName(x.customerId) } : null, by: "Auroma" })),
       } as T;
     }
     if (sub === "/categories") return { items: data.adminCategories } as T;
@@ -425,8 +476,13 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
       if (!x) throw new ApiError(404, "Producto no encontrado.", "NOT_FOUND");
       return { product: withAssets(x) } as T;
     }
-    if (sub === "/inventory") return { items: data.inventory } as T;
-    if (sub === "/inventory/movements") return { items: [] } as T;
+    if (sub === "/inventory") return { items: inventory() } as T;
+    if (sub === "/inventory/movements") {
+      return { items: s.sales.map((x) => {
+        const u = x.customerId ? s.users.find((y) => y.id === x.customerId) : null;
+        return { id: x.id, type: "SALE", quantity: -x.quantity, stockAfter: s.stock[x.productId] ?? 0, reason: x.note, createdAt: x.createdAt, unitPriceCents: x.unitPriceCents, product: { name: inventory().find((i) => i.id === x.productId)?.name ?? "Producto" }, user: { firstName: "Auroma", lastName: "Demo" }, customer: u ? { id: u.id, firstName: u.firstName, lastName: u.lastName } : null, order: null };
+      }) } as T;
+    }
     if (sub === "/orders") {
       return page(allOrders.map((o) => ({ id: o.id, number: o.number, customer: { name: customerName(o.userId), email: customerEmail(o.userId) }, itemCount: o.items.length, totalCents: o.totalCents, status: o.status, paymentStatus: o.paymentStatus, deliveryMethod: o.deliveryMethod, requestedDate: o.requestedDate, requestedSlot: o.requestedSlot, createdAt: o.createdAt }))) as T;
     }
@@ -436,12 +492,22 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
       const u = s.users.find((x) => x.id === o.userId);
       return { order: { ...strip(o), adminNotes: null, customer: { id: o.userId, firstName: u?.firstName ?? "", lastName: u?.lastName ?? "", email: u?.email ?? "", phone: null }, history: [] } } as T;
     }
-    if (sub === "/customers") return page(s.users.map((u) => ({ id: u.id, firstName: u.firstName, lastName: u.lastName, email: u.email, phone: null, isActive: true, emailVerifiedAt: u.createdAt, createdAt: u.createdAt, _count: { orders: allOrders.filter((o) => o.userId === u.id).length } }))) as T;
+    if (sub === "/customers") {
+      const text = q.get("q")?.toLowerCase();
+      const list = s.users.filter((u) => !text || `${u.firstName} ${u.lastName} ${u.email} ${u.phone ?? ""}`.toLowerCase().includes(text));
+      return page(list.map((u) => ({ id: u.id, firstName: u.firstName, lastName: u.lastName, email: u.email, phone: u.phone ?? null, isActive: true, emailVerifiedAt: null, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt ?? null, _count: { orders: 0, purchases: s.sales.filter((x) => x.customerId === u.id).length, favorites: (s.favorites[u.id] ?? []).length } }))) as T;
+    }
     if ((r = sub.match(/^\/customers\/([^/]+)$/))) {
       const u = s.users.find((x) => x.id === r![1]);
       if (!u) throw new ApiError(404, "Cliente no encontrado.", "NOT_FOUND");
       const { password: _p, ...pub } = u;
-      return { customer: { ...pub, isActive: true, emailVerifiedAt: u.createdAt, addresses: s.addresses[u.id] ?? [], orders: allOrders.filter((o) => o.userId === u.id) } } as T;
+      const purchases = s.sales.filter((x) => x.customerId === u.id).map(saleView);
+      return { customer: {
+        ...pub, isActive: true, emailVerifiedAt: null, lastLoginAt: u.lastLoginAt ?? null, addresses: s.addresses[u.id] ?? [], orders: [],
+        favorites: (s.favorites[u.id] ?? []).map((id) => byId.get(id)).filter(Boolean).map((x) => ({ id: x!.id, name: x!.name, slug: x!.slug })),
+        purchases, purchasesTotalCents: purchases.reduce((a, x) => a + x.totalCents, 0),
+        _count: { orders: 0, purchases: purchases.length, favorites: (s.favorites[u.id] ?? []).length },
+      } } as T;
     }
     if (sub === "/payments") return page([]) as T;
     if (sub === "/coupons") return { items: [] } as T;
@@ -452,6 +518,16 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
 
   throw new ApiError(404, "Ruta no encontrada.", "NOT_FOUND");
 
+  function inventory(): Json[] {
+    return data.inventory.map((i: Json) => {
+      const prod = data.adminProducts.find((x: Json) => x.id === i.id);
+      return { ...i, priceCents: prod?.priceCents ?? 0, salePriceCents: prod?.salePriceCents ?? null, stock: s.stock[i.id] ?? i.stock };
+    });
+  }
+  function saleView(x: State["sales"][number]) {
+    const prod = byId.get(x.productId);
+    return { id: x.id, quantity: x.quantity, unitPriceCents: x.unitPriceCents, totalCents: x.unitPriceCents * x.quantity, note: x.note, createdAt: x.createdAt, product: { id: x.productId, name: prod?.name ?? "Producto", slug: prod?.slug ?? "", image: prod?.images[0]?.url ?? null } };
+  }
   function customerName(id: string) {
     const u = s.users.find((x) => x.id === id);
     return u ? `${u.firstName} ${u.lastName}` : "Cliente";

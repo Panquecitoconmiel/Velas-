@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { customerPurchases } from "../services/sales.service.js";
 import { prisma } from "../config/prisma.js";
 import { SESSION_COOKIE, sessionCookieOptions } from "../middleware/auth.js";
 import * as auth from "../services/auth.service.js";
@@ -12,6 +13,10 @@ async function startSession(req: Request, res: Response, userId: string) {
   const token = await auth.createSession(userId, req.get("user-agent"));
   res.cookie(SESSION_COOKIE, token, sessionCookieOptions());
   await mergeGuestCart(req, res, userId);
+}
+
+export async function listPurchases(req: Request, res: Response) {
+  res.json({ items: await customerPurchases(req.user!.id) });
 }
 
 export async function register(req: Request, res: Response) {

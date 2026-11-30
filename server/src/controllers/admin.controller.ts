@@ -4,6 +4,8 @@ import path from "node:path";
 import { env } from "../config/env.js";
 import { prisma } from "../config/prisma.js";
 import * as admin from "../services/admin.service.js";
+import { createPasswordLink } from "../services/auth.service.js";
+import * as sales from "../services/sales.service.js";
 import { createRefund } from "../services/payment.service.js";
 import { getSettings } from "../services/settings.service.js";
 import { removeBackground } from "../services/background.service.js";
@@ -15,7 +17,12 @@ import * as V from "../validators/admin.validators.js";
 const uid = (req: Request) => req.user!.id;
 const id = (req: Request) => String(req.params.id);
 
-export const dashboard = async (_req: Request, res: Response) => res.json(await admin.dashboard());
+export const dashboard = async (_req: Request, res: Response) => res.json(await sales.dashboard());
+
+// Ventas por WhatsApp
+export async function recordSale(req: Request, res: Response) {
+  res.status(201).json(await sales.recordSale(uid(req), V.saleSchema.parse(req.body)));
+}
 
 // Categorías
 export const listCategories = async (_req: Request, res: Response) => res.json({ items: await admin.listCategoriesAdmin() });
@@ -62,6 +69,9 @@ export async function updateOrderNotes(req: Request, res: Response) {
 // Clientes
 export const listCustomers = async (req: Request, res: Response) => res.json(await admin.listCustomers(V.listQuerySchema.parse(req.query)));
 export const getCustomer = async (req: Request, res: Response) => res.json({ customer: await admin.getCustomer(id(req)) });
+export async function customerPasswordLink(req: Request, res: Response) {
+  res.status(201).json(await createPasswordLink(uid(req), id(req)));
+}
 export async function setCustomerActive(req: Request, res: Response) {
   if (typeof req.body?.isActive !== "boolean") throw badRequest("Indica isActive.");
   await admin.setCustomerActive(uid(req), id(req), req.body.isActive);

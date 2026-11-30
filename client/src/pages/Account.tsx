@@ -1,26 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, LogOut, MailWarning, MapPin, Package, Pencil, Trash2, UserRound } from "lucide-react";
+import { Heart, LayoutDashboard, LogOut, MailWarning, MapPin, MessageCircle, Package, Pencil, ShoppingBag, Trash2, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AddressForm, addressLine } from "../components/AddressForm";
 import { Alert, ConfirmDialog, EmptyState, ErrorState, Field, LoadingButton, OrderStatusBadge, PaymentStatusBadge, ProductImage, Spinner } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { errorMessage } from "../hooks/useShop";
+import { errorMessage, useStore } from "../hooks/useShop";
+import { whatsappLink } from "../lib/whatsapp";
 import { longDate, money, shortDate, shortDateTime } from "../lib/format";
 import { api, ApiError } from "../services/api";
-import type { Address } from "../types";
+import type { Address, Purchase } from "../types";
 
+/** Secciones de la cuenta. «Pedidos en línea» solo existe si la tienda cobra en línea. */
 const LINKS = [
   { to: "/cuenta", label: "Resumen", Icon: UserRound, end: true },
-  { to: "/cuenta/pedidos", label: "Mis pedidos", Icon: Package },
-  { to: "/cuenta/direcciones", label: "Direcciones", Icon: MapPin },
+  { to: "/cuenta/compras", label: "Mis compras", Icon: ShoppingBag },
+  { to: "/cuenta/pedidos", label: "Pedidos en línea", Icon: Package, online: true },
   { to: "/cuenta/favoritos", label: "Favoritos", Icon: Heart },
-  { to: "/cuenta/datos", label: "Datos personales", Icon: Pencil },
+  { to: "/cuenta/direcciones", label: "Direcciones", Icon: MapPin },
+  { to: "/cuenta/datos", label: "Datos y contraseña", Icon: Pencil },
 ];
 
 export function AccountLayout() {
   const { user, logout } = useAuth();
+  const { data: store } = useStore();
   const navigate = useNavigate();
   return (
     <div className="contenedor pt-10">
@@ -28,7 +32,10 @@ export function AccountLayout() {
       <h1 className="mt-1 mb-8 text-4xl">Hola, {user?.firstName}</h1>
       <div className="grid gap-8 lg:grid-cols-[230px_1fr]">
         <nav aria-label="Mi cuenta" className="flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
-          {LINKS.map(({ to, label, Icon, end }) => (
+          {user?.role === "ADMIN" && (
+            <Link to="/admin" className="flex shrink-0 items-center gap-2.5 rounded-xl bg-rosa-600 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-rosa-700"><LayoutDashboard className="size-4" /> Panel admin</Link>
+          )}
+          {LINKS.filter((l) => !l.online || store?.paymentsEnabled).map(({ to, label, Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${isActive ? "bg-white text-rosa-600 shadow-[var(--shadow-suave)]" : "hover:bg-crema-200"}`}>
               <Icon className="size-4" /> {label}
             </NavLink>
@@ -45,9 +52,11 @@ export function AccountLayout() {
 
 function VerifyBanner() {
   const { user } = useAuth();
+  const { data: store } = useStore();
   const notify = useToast();
   const m = useMutation({ mutationFn: api.resendVerification, onSuccess: (r) => notify(r.message), onError: (e) => notify(errorMessage(e), "error") });
-  if (!user || user.emailVerified) return null;
+  // Sin proveedor de correo no hay forma de verificar: no se muestra el aviso.
+  if (!user || user.emailVerified || !store?.emailEnabled) return null;
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl bg-[#fbf0dc] px-4 py-3 text-sm text-aviso">
       <MailWarning className="size-5" />
@@ -59,20 +68,70 @@ function VerifyBanner() {
 
 export function AccountOverview() {
   const [params] = useSearchParams();
-  const { data: orders, isLoading } = useQuery({ queryKey: ["orders"], queryFn: api.orders });
-  const recent = orders?.slice(0, 3) ?? [];
+  const { user } = useAuth();
+  const { data: store } = useStore();
+  const { data: purchases } = useQuery({ queryKey: ["purchases"], queryFn: api.purchases });
+  const { data: favorites } = useQuery({ queryKey: ["favorites"], queryFn: api.favorites });
+  const recent = purchases?.slice(0, 3) ?? [];
   return (
     <div>
-      {params.get("bienvenida") && <div className="mb-6"><Alert kind="exito">¡Bienvenida a Auroma Candles! Tu cuenta está lista.</Alert></div>}
+      {params.get("bienvenida") && <div className="mb-6"><Alert kind="exito">¡Bienvenida a {store?.storeName ?? "Auroma Candles"}! Tu cuenta está lista.</Alert></div>}
       <VerifyBanner />
+      {user && !user.phone && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl bg-rosa-50 px-4 py-3 text-sm">
+          <MessageCircle className="size-5 text-rosa-600" />
+          <p className="flex-1 font-semibold text-cafe-700">Agrega tu WhatsApp para que podamos confirmarte tus pedidos más rápido.</p>
+          <Link to="/cuenta/datos" className="btn-secundario btn-sm">Agregar</Link>
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="tarjeta p-5"><p className="text-sm text-cafe-500">Pedidos</p><p className="mt-1 font-display text-3xl">{orders?.length ?? "—"}</p></div>
-        <div className="tarjeta p-5"><p className="text-sm text-cafe-500">En proceso</p><p className="mt-1 font-display text-3xl">{orders?.filter((o) => ["CONFIRMED", "IN_PREPARATION", "READY", "OUT_FOR_DELIVERY"].includes(o.status)).length ?? "—"}</p></div>
-        <div className="tarjeta p-5"><p className="text-sm text-cafe-500">Pendientes de pago</p><p className="mt-1 font-display text-3xl">{orders?.filter((o) => o.status === "PENDING_PAYMENT").length ?? "—"}</p></div>
+        <Link to="/cuenta/compras" className="tarjeta p-5 transition hover:bg-rosa-50"><p className="text-sm text-cafe-500">Compras</p><p className="mt-1 font-display text-3xl">{purchases?.length ?? "—"}</p></Link>
+        <Link to="/cuenta/favoritos" className="tarjeta p-5 transition hover:bg-rosa-50"><p className="text-sm text-cafe-500">Favoritos</p><p className="mt-1 font-display text-3xl">{favorites?.length ?? "—"}</p></Link>
+        <a href={whatsappLink(store?.whatsapp, `¡Hola, ${store?.storeName ?? "Auroma Candles"}! Soy ${user?.firstName ?? ""}.`)} target="_blank" rel="noreferrer noopener" className="tarjeta flex flex-col justify-between bg-noche p-5 text-noche-texto transition hover:brightness-110">
+          <p className="text-sm text-noche-texto/75">¿Quieres hacer un pedido?</p>
+          <p className="mt-1 flex items-center gap-2 font-display text-xl"><MessageCircle className="size-5" /> Escríbenos</p>
+        </a>
       </div>
-      <h2 className="mt-10 mb-4 text-2xl">Pedidos recientes</h2>
-      {isLoading ? <Spinner /> : recent.length ? <OrderList orders={recent} /> : (
-        <EmptyState title="Aún no tienes pedidos"><Link to="/catalogo" className="btn-primario mt-2">Explorar catálogo</Link></EmptyState>
+      <h2 className="mt-10 mb-4 text-2xl">Compras recientes</h2>
+      {recent.length ? <PurchaseList items={recent} /> : (
+        <EmptyState title="Aún no tienes compras registradas" icon={<ShoppingBag className="size-10" />}>
+          <p className="max-w-sm text-sm text-cafe-500">Cuando hagas un pedido por WhatsApp, lo registramos y aparece aquí.</p>
+          <Link to="/catalogo" className="btn-primario mt-3">Ver catálogo</Link>
+        </EmptyState>
+      )}
+    </div>
+  );
+}
+
+function PurchaseList({ items }: { items: Purchase[] }) {
+  return (
+    <ul className="space-y-3">
+      {items.map((p) => (
+        <li key={p.id} className="tarjeta flex flex-wrap items-center gap-4 p-4">
+          <ProductImage src={p.product.image ?? undefined} alt="" className="size-14 rounded-2xl bg-rosa-100 p-1" />
+          <div className="min-w-0 flex-1">
+            <Link to={`/producto/${p.product.slug}`} className="font-display text-[17px] font-semibold hover:text-rosa-600">{p.product.name}</Link>
+            <p className="text-xs text-cafe-500">{shortDate(p.createdAt)} · {p.quantity} pieza{p.quantity > 1 ? "s" : ""} de {money(p.unitPriceCents)}</p>
+          </div>
+          <p className="font-bold tabular-nums">{money(p.totalCents)}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function AccountPurchases() {
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["purchases"], queryFn: api.purchases });
+  const total = data?.reduce((s, p) => s + p.totalCents, 0) ?? 0;
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-2xl">Mis compras</h2>
+        {!!data?.length && <p className="text-sm text-cafe-500">Total: <strong className="text-cafe-900">{money(total)}</strong></p>}
+      </div>
+      <p className="mb-5 text-sm text-cafe-500">Las compras que haces por WhatsApp quedan registradas aquí cuando Auroma Candles las confirma.</p>
+      {isLoading ? <Spinner /> : isError ? <ErrorState message="No pudimos cargar tus compras." onRetry={refetch} /> : data?.length ? <PurchaseList items={data} /> : (
+        <EmptyState title="Aún no tienes compras registradas" icon={<ShoppingBag className="size-10" />}><Link to="/catalogo" className="btn-primario mt-2">Ver catálogo</Link></EmptyState>
       )}
     </div>
   );
@@ -299,6 +358,7 @@ export function AccountFavorites() {
 
 export function AccountProfile() {
   const { user, setUser } = useAuth();
+  const { data: store } = useStore();
   const notify = useToast();
   const [f, setF] = useState({ firstName: user?.firstName ?? "", lastName: user?.lastName ?? "", phone: user?.phone ?? "" });
   const [pw, setPw] = useState({ currentPassword: "", newPassword: "" });
@@ -314,8 +374,8 @@ export function AccountProfile() {
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nombre" required value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} error={fe.firstName?.[0]} />
           <Field label="Apellidos" required value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} error={fe.lastName?.[0]} />
-          <Field label="Teléfono" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
-          <Field label="Correo electrónico" value={user?.email ?? ""} disabled hint={user?.emailVerified ? "Verificado" : "Pendiente de verificar"} />
+          <Field label="WhatsApp" type="tel" autoComplete="tel" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} error={fe.phone?.[0]} hint="10 dígitos. Lo usamos para confirmar tus pedidos." />
+          <Field label="Correo electrónico" value={user?.email ?? ""} disabled hint={store?.emailEnabled ? (user?.emailVerified ? "Verificado" : "Pendiente de verificar") : "Con este correo inicias sesión."} />
         </div>
         {profile.error && <Alert kind="error">{(profile.error as Error).message}</Alert>}
         <LoadingButton loading={profile.isPending} type="submit">Guardar cambios</LoadingButton>

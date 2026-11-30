@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Copy, MessageCircle, Plus, ShoppingBag } from "lucide-react";
+import { MOVE_LABEL } from "./Dashboard";
 import { useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Alert, ConfirmDialog, ErrorState, Field, LoadingButton, OrderStatusBadge, Pagination, PaymentStatusBadge, Select, Spinner } from "../../components/ui";
@@ -7,6 +8,7 @@ import { useToast } from "../../context/ToastContext";
 import { errorMessage } from "../../hooks/useShop";
 import { PageHeader, Table } from "../../layouts/AdminLayout";
 import { money, parseMoney, PAYMENT_STATUS, shortDate, shortDateTime } from "../../lib/format";
+import { whatsappLink, whatsappUrl } from "../../lib/whatsapp";
 import { adminApi, ApiError } from "../../services/api";
 import type { OrderStatus, Paginated, PaymentStatus } from "../../types";
 
@@ -71,63 +73,183 @@ export function AdminCategories() {
 
 // ───────── Inventario ─────────
 
-interface InvRow { id: string; name: string; inventoryMode: "TRACKED" | "MADE_TO_ORDER"; stock: number; lowStockThreshold: number; status: string; isAvailable: boolean }
-interface Movement { id: string; type: string; quantity: number; stockAfter: number; reason: string; createdAt: string; product: { name: string }; user: { firstName: string; lastName: string } | null; order: { number: number } | null }
-const MOVE_LABEL: Record<string, string> = { IN: "Entrada", OUT: "Salida", ADJUSTMENT: "Ajuste", RESERVATION: "Apartado", RELEASE: "Liberación" };
+interface InvRow { id: string; name: string; inventoryMode: "TRACKED" | "MADE_TO_ORDER"; stock: number; lowStockThreshold: number; status: string; isAvailable: boolean; priceCents: number; salePriceCents: number | null }
+interface Movement {
+  id: string; type: string; quantity: number; stockAfter: number; reason: string; createdAt: string; unitPriceCents: number | null;
+  product: { name: string }; user: { firstName: string; lastName: string } | null; customer: { id: string; firstName: string; lastName: string } | null; order: { number: number } | null;
+}
+const priceOf = (p: InvRow) => p.salePriceCents ?? p.priceCents;
+
+/** Buscador de clientes registrados para ligar la venta (opcional). */
+function CustomerPicker({ value, onChange }: { value: Customer | null; onChange: (c: Customer | null) => void }) {
+  const [q, setQ] = useState("");
+  const { data } = useQuery({
+    queryKey: ["admin", "customers", "picker", q],
+    queryFn: () => adminApi.get<Paginated<Customer>>("/customers", { q: q || undefined, page: 1, pageSize: 6 }),
+    enabled: !value && q.trim().length >= 2,
+  });
+  if (value) {
+    return (
+      <div>
+        <p className="mb-1.5 text-sm font-semibold text-cafe-700">Cliente</p>
+        <div className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-crema-300 bg-white px-3">
+          <span className="text-sm"><strong>{value.firstName} {value.lastName}</strong>{value.phone && <span className="text-cafe-500"> · {value.phone}</span>}</span>
+          <button type="button" className="text-sm font-semibold text-rosa-600 hover:underline" onClick={() => onChange(null)}>Cambiar</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="relative">
+      <Field label="Cliente (opcional)" placeholder="Busca por nombre, correo o teléfono" value={q} onChange={(e) => setQ(e.target.value)} hint="Si está registrado, la compra aparece en su cuenta." />
+      {q.trim().length >= 2 && data && (
+        <ul className="absolute inset-x-0 top-[4.6rem] z-20 overflow-hidden rounded-xl border border-crema-300 bg-white shadow-[var(--shadow-elevada)]">
+          {data.items.length ? data.items.map((c) => (
+            <li key={c.id}>
+              <button type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-rosa-50" onClick={() => { onChange(c); setQ(""); }}>
+                <strong>{c.firstName} {c.lastName}</strong> <span className="text-cafe-500">{c.phone ?? c.email}</span>
+              </button>
+            </li>
+          )) : <li className="px-3 py-2 text-sm text-cafe-500">Sin coincidencias. Puedes registrar la venta sin cliente.</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Registrar una venta cerrada por WhatsApp: descuenta existencias y queda en el historial. */
+function SaleForm({ items, initialProductId, onDone }: { items: InvRow[]; initialProductId?: string; onDone: () => void }) {
+  const qc = useQueryClient();
+  const notify = useToast();
+  const sellable = items.filter((p) => p.status !== "ARCHIVED");
+  const [lines, setLines] = useState<{ productId: string; quantity: string }[]>([{ productId: initialProductId ?? "", quantity: "1" }]);
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [note, setNote] = useState("");
+  const byId = new Map(sellable.map((p) => [p.id, p]));
+  const total = lines.reduce((s, l) => s + (byId.get(l.productId) ? priceOf(byId.get(l.productId)!) * (Number(l.quantity) || 0) : 0), 0);
+  const ready = lines.length > 0 && lines.every((l) => l.productId && Number(l.quantity) >= 1);
+  const m = useMutation({
+    mutationFn: () => adminApi.send<{ totalCents: number }>("POST", "/sales", {
+      items: lines.map((l) => ({ productId: l.productId, quantity: Number(l.quantity) })),
+      customerId: customer?.id ?? null,
+      note: note.trim() || undefined,
+    }),
+    onSuccess: (r) => { qc.invalidateQueries({ queryKey: ["admin"] }); notify(`Venta registrada por ${money(r.totalCents)}.`); onDone(); },
+    onError: (e) => notify(errorMessage(e), "error"),
+  });
+  const set = (i: number, patch: Partial<{ productId: string; quantity: string }>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+
+  return (
+    <form className="tarjeta mb-6 p-5 sm:p-6" onSubmit={(e: FormEvent) => { e.preventDefault(); if (ready) m.mutate(); }}>
+      <h2 className="text-xl">Registrar venta</h2>
+      <p className="mt-1 text-sm text-cafe-500">Cuando cierres un pedido por WhatsApp, regístralo aquí: se descuentan las piezas y queda en el resumen de ventas.</p>
+      <div className="mt-5 space-y-3">
+        {lines.map((l, i) => {
+          const p = byId.get(l.productId);
+          const over = p?.inventoryMode === "TRACKED" && Number(l.quantity) > p.stock;
+          return (
+            <div key={i} className="grid items-end gap-3 sm:grid-cols-[1fr_7rem_8rem_auto]">
+              <Select label={i === 0 ? "Producto" : `Producto ${i + 1}`} value={l.productId} onChange={(e) => set(i, { productId: e.target.value })} required>
+                <option value="">Elige un producto…</option>
+                {sellable.map((o) => (
+                  <option key={o.id} value={o.id} disabled={o.inventoryMode === "TRACKED" && o.stock === 0}>
+                    {o.name} — {money(priceOf(o))}{o.inventoryMode === "TRACKED" ? ` (${o.stock} disp.)` : " (bajo pedido)"}
+                  </option>
+                ))}
+              </Select>
+              <Field label="Piezas" inputMode="numeric" value={l.quantity} onChange={(e) => set(i, { quantity: e.target.value.replace(/\D/g, "") })} error={over ? `Solo hay ${p!.stock}` : undefined} />
+              <p className="pb-3 text-right text-sm font-semibold tabular-nums">{p ? money(priceOf(p) * (Number(l.quantity) || 0)) : "—"}</p>
+              <button type="button" className="btn-fantasma btn-sm mb-1.5" disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, j) => j !== i))} aria-label={`Quitar producto ${i + 1}`}>Quitar</button>
+            </div>
+          );
+        })}
+        <button type="button" className="btn-secundario btn-sm" onClick={() => setLines([...lines, { productId: "", quantity: "1" }])}><Plus className="size-4" /> Otro producto</button>
+      </div>
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <CustomerPicker value={customer} onChange={setCustomer} />
+        <Field label="Nota (opcional)" placeholder="Ej. Pedido de Ana, entrega el viernes" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
+      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-crema-200 pt-4">
+        <p className="text-lg">Total: <strong className="tabular-nums">{money(total)}</strong></p>
+        <div className="flex gap-2">
+          <button type="button" className="btn-fantasma" onClick={onDone}>Cancelar</button>
+          <LoadingButton type="submit" loading={m.isPending} disabled={!ready}>Registrar venta</LoadingButton>
+        </div>
+      </div>
+    </form>
+  );
+}
 
 export function AdminInventory() {
   const qc = useQueryClient();
   const notify = useToast();
+  const [params, setParams] = useSearchParams();
   const { data: items, isLoading } = useQuery({ queryKey: ["admin", "inventory"], queryFn: () => adminApi.get<{ items: InvRow[] }>("/inventory").then((r) => r.items) });
   const { data: moves } = useQuery({ queryKey: ["admin", "movements"], queryFn: () => adminApi.get<{ items: Movement[] }>("/inventory/movements").then((r) => r.items) });
   const [adjust, setAdjust] = useState<{ product: InvRow; type: "IN" | "OUT" | "ADJUSTMENT"; quantity: string; reason: string } | null>(null);
+  const [sale, setSale] = useState<{ productId?: string } | null>(params.get("venta") ? {} : null);
   const m = useMutation({
     mutationFn: () => adminApi.send("POST", `/inventory/${adjust!.product.id}/adjust`, { type: adjust!.type, quantity: Number(adjust!.quantity), reason: adjust!.reason }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin"] }); setAdjust(null); notify("Inventario actualizado."); },
     onError: (e) => notify(errorMessage(e), "error"),
   });
+  const closeSale = () => { setSale(null); if (params.get("venta")) setParams({}); };
   const tracked = items?.filter((i) => i.inventoryMode === "TRACKED") ?? [];
+  const onDemand = items?.filter((i) => i.inventoryMode !== "TRACKED") ?? [];
 
   return (
     <>
-      <PageHeader title="Inventario" subtitle="Existencias de productos cuantificables. Los productos bajo pedido no manejan existencias." />
+      <PageHeader
+        title="Inventario y ventas"
+        subtitle="Existencias de cada vela. Registra aquí lo que vendes por WhatsApp y lo que produces."
+        actions={!sale && <button className="btn-primario" onClick={() => { setAdjust(null); setSale({}); }}><ShoppingBag className="size-4" /> Registrar venta</button>}
+      />
+      {sale && items && <SaleForm key={sale.productId ?? "nueva"} items={items} initialProductId={sale.productId} onDone={closeSale} />}
       {adjust && (
         <form className="tarjeta mb-6 grid gap-4 p-5 sm:grid-cols-4" onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate(); }}>
           <p className="font-display text-lg sm:col-span-4">{adjust.product.name} · existencias actuales: {adjust.product.stock}</p>
           <Select label="Movimiento" value={adjust.type} onChange={(e) => setAdjust({ ...adjust, type: e.target.value as "IN" })}>
-            <option value="IN">Entrada (+)</option>
-            <option value="OUT">Salida (−)</option>
-            <option value="ADJUSTMENT">Ajuste (±)</option>
+            <option value="IN">Entrada: producción o compra (+)</option>
+            <option value="OUT">Salida: merma, regalo o muestra (−)</option>
+            <option value="ADJUSTMENT">Ajuste por conteo (±)</option>
           </Select>
           <Field label="Cantidad" inputMode="numeric" required value={adjust.quantity} onChange={(e) => setAdjust({ ...adjust, quantity: e.target.value })} hint={adjust.type === "ADJUSTMENT" ? "Usa negativo para restar." : undefined} />
-          <div className="sm:col-span-2"><Field label="Motivo" required value={adjust.reason} onChange={(e) => setAdjust({ ...adjust, reason: e.target.value })} placeholder="Producción del día, merma…" /></div>
-          <div className="flex gap-2 sm:col-span-4"><LoadingButton type="submit" loading={m.isPending}>Registrar</LoadingButton><button type="button" className="btn-fantasma" onClick={() => setAdjust(null)}>Cancelar</button></div>
+          <div className="sm:col-span-2"><Field label="Motivo" required value={adjust.reason} onChange={(e) => setAdjust({ ...adjust, reason: e.target.value })} placeholder="Producción del día, pieza dañada…" /></div>
+          <p className="text-xs text-cafe-500 sm:col-span-4">Para ventas usa «Registrar venta»: así cuentan en el resumen y en la cuenta del cliente.</p>
+          <div className="flex gap-2 sm:col-span-4"><LoadingButton type="submit" loading={m.isPending}>Guardar movimiento</LoadingButton><button type="button" className="btn-fantasma" onClick={() => setAdjust(null)}>Cancelar</button></div>
         </form>
       )}
       {isLoading ? <Spinner /> : (
-        <Table head={["Producto", "Existencias", "Mínimo", "Estado", ""]} empty={!tracked.length}>
+        <Table head={["Producto", "Precio", "Existencias", "Mínimo", "Estado", ""]} empty={!tracked.length}>
           {tracked.map((p) => (
             <tr key={p.id}>
-              <td className="px-4 py-3 font-semibold">{p.name}</td>
-              <td className={`px-4 py-3 font-bold ${p.stock <= p.lowStockThreshold ? "text-aviso" : ""}`}>{p.stock}{p.stock === 0 && <span className="ml-1 text-xs text-error">Agotado</span>}</td>
-              <td className="px-4 py-3">{p.lowStockThreshold}</td>
+              <td className="px-4 py-3 font-semibold"><Link to={`/admin/productos/${p.id}`} className="hover:text-rosa-600">{p.name}</Link></td>
+              <td className="px-4 py-3 tabular-nums">{money(priceOf(p))}</td>
+              <td className={`px-4 py-3 font-bold tabular-nums ${p.stock <= p.lowStockThreshold ? "text-aviso" : ""}`}>{p.stock}{p.stock === 0 && <span className="ml-1 text-xs text-error">Agotado</span>}</td>
+              <td className="px-4 py-3 tabular-nums">{p.lowStockThreshold}</td>
               <td className="px-4 py-3 text-cafe-500">{p.status === "PUBLISHED" ? "Publicado" : p.status === "DRAFT" ? "Borrador" : p.status}</td>
-              <td className="px-4 py-3 text-right"><button className="btn-secundario btn-sm" onClick={() => setAdjust({ product: p, type: "IN", quantity: "", reason: "" })}>Registrar movimiento</button></td>
+              <td className="px-4 py-3 text-right whitespace-nowrap">
+                <button className="btn-secundario btn-sm" disabled={p.stock === 0} onClick={() => { setAdjust(null); setSale({ productId: p.id }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Vender</button>{" "}
+                <button className="btn-fantasma btn-sm" onClick={() => { setSale(null); setAdjust({ product: p, type: "IN", quantity: "", reason: "" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Entrada / ajuste</button>
+              </td>
             </tr>
           ))}
         </Table>
       )}
+      {onDemand.length > 0 && <p className="mt-3 text-sm text-cafe-500">Bajo pedido (sin existencias): {onDemand.map((p) => p.name).join(", ")}.</p>}
       <h2 className="mt-8 mb-3 text-xl">Movimientos recientes</h2>
-      <Table head={["Fecha", "Producto", "Tipo", "Cantidad", "Resultado", "Motivo", "Por"]} empty={!moves?.length}>
+      <Table head={["Fecha", "Producto", "Tipo", "Cantidad", "Quedan", "Cliente", "Importe", "Nota", "Registró"]} empty={!moves?.length}>
         {moves?.map((mv) => (
           <tr key={mv.id}>
             <td className="px-4 py-2 text-cafe-500">{shortDateTime(mv.createdAt)}</td>
             <td className="px-4 py-2">{mv.product.name}</td>
-            <td className="px-4 py-2">{MOVE_LABEL[mv.type] ?? mv.type}</td>
+            <td className="px-4 py-2">{mv.type === "SALE" ? <span className="rounded-full bg-rosa-100 px-2 py-0.5 text-xs font-bold text-rosa-700">Venta</span> : MOVE_LABEL[mv.type] ?? mv.type}</td>
             <td className={`px-4 py-2 font-bold ${mv.quantity < 0 ? "text-error" : "text-exito"}`}>{mv.quantity > 0 ? `+${mv.quantity}` : mv.quantity}</td>
-            <td className="px-4 py-2">{mv.stockAfter}</td>
+            <td className="px-4 py-2 tabular-nums">{mv.stockAfter}</td>
+            <td className="px-4 py-2">{mv.customer ? <Link to={`/admin/clientes/${mv.customer.id}`} className="text-rosa-600 hover:underline">{mv.customer.firstName} {mv.customer.lastName}</Link> : "—"}</td>
+            <td className="px-4 py-2 tabular-nums">{mv.type === "SALE" && mv.unitPriceCents != null ? money(mv.unitPriceCents * -mv.quantity) : "—"}</td>
             <td className="px-4 py-2">{mv.reason}</td>
-            <td className="px-4 py-2 text-cafe-500">{mv.user ? `${mv.user.firstName} ${mv.user.lastName}` : mv.order ? "Sistema (pedido)" : "Sistema"}</td>
+            <td className="px-4 py-2 text-cafe-500">{mv.user ? `${mv.user.firstName}` : mv.order ? "Sistema (pedido)" : "Sistema"}</td>
           </tr>
         ))}
       </Table>
@@ -137,7 +259,11 @@ export function AdminInventory() {
 
 // ───────── Clientes ─────────
 
-interface Customer { id: string; firstName: string; lastName: string; email: string; phone: string | null; isActive: boolean; emailVerifiedAt: string | null; createdAt: string; _count: { orders: number } }
+interface Customer {
+  id: string; firstName: string; lastName: string; email: string; phone: string | null; isActive: boolean; emailVerifiedAt: string | null; createdAt: string; lastLoginAt: string | null;
+  _count: { orders: number; purchases: number; favorites: number };
+}
+interface Purchase { id: string; quantity: number; unitPriceCents: number; totalCents: number; note: string; createdAt: string; product: { id: string; name: string; slug: string; image: string | null } }
 
 export function AdminCustomers() {
   const [params, setParams] = useSearchParams();
@@ -146,20 +272,23 @@ export function AdminCustomers() {
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["admin", "customers", params.toString()], queryFn: () => adminApi.get<Paginated<Customer>>("/customers", { q: params.get("q") ?? undefined, page }) });
   return (
     <>
-      <PageHeader title="Clientes" />
+      <PageHeader title="Clientes" subtitle="Personas con cuenta en la tienda. Liga sus compras al registrar una venta para ver su historial." />
       <form className="mb-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); setParams(q ? { q } : {}); }}>
-        <input aria-label="Buscar clientes" className="campo max-w-xs" placeholder="Nombre o correo" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input aria-label="Buscar clientes" className="campo max-w-xs" placeholder="Nombre, correo o teléfono" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className="btn-secundario">Buscar</button>
       </form>
       {isLoading ? <Spinner /> : isError || !data ? <ErrorState message="No pudimos cargar los clientes." onRetry={refetch} /> : (
         <>
-          <Table head={["Cliente", "Correo", "Pedidos", "Alta", "Estado"]} empty={!data.items.length}>
+          <Table head={["Cliente", "WhatsApp", "Correo", "Compras", "Favoritos", "Alta", "Último acceso", "Estado"]} empty={!data.items.length}>
             {data.items.map((c) => (
               <tr key={c.id} className="hover:bg-crema-50">
                 <td className="px-4 py-3"><Link to={`/admin/clientes/${c.id}`} className="font-semibold text-rosa-600 hover:underline">{c.firstName} {c.lastName}</Link></td>
-                <td className="px-4 py-3">{c.email}{!c.emailVerifiedAt && <span className="ml-1 text-xs text-cafe-400">(sin verificar)</span>}</td>
-                <td className="px-4 py-3">{c._count.orders}</td>
+                <td className="px-4 py-3 whitespace-nowrap">{c.phone ? <a href={whatsappUrl(c.phone)} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-exito hover:underline"><MessageCircle className="size-3.5" />{c.phone}</a> : <span className="text-cafe-400">—</span>}</td>
+                <td className="px-4 py-3">{c.email}</td>
+                <td className="px-4 py-3 tabular-nums">{c._count.purchases}</td>
+                <td className="px-4 py-3 tabular-nums">{c._count.favorites}</td>
                 <td className="px-4 py-3 text-cafe-500">{shortDate(c.createdAt)}</td>
+                <td className="px-4 py-3 text-cafe-500">{c.lastLoginAt ? shortDate(c.lastLoginAt) : "—"}</td>
                 <td className="px-4 py-3">{c.isActive ? "Activa" : <span className="font-semibold text-error">Desactivada</span>}</td>
               </tr>
             ))}
@@ -171,6 +300,35 @@ export function AdminCustomers() {
   );
 }
 
+/** Enlace de un solo uso para que el cliente cree nueva contraseña; se comparte por WhatsApp. */
+function PasswordLink({ c }: { c: Customer }) {
+  const notify = useToast();
+  const [link, setLink] = useState<string | null>(null);
+  const m = useMutation({
+    mutationFn: () => adminApi.send<{ url: string }>("POST", `/customers/${c.id}/password-link`),
+    onSuccess: (r) => setLink(r.url),
+    onError: (e) => notify(errorMessage(e), "error"),
+  });
+  const text = `Hola ${c.firstName}, aquí está tu enlace para crear una nueva contraseña en Auroma Candles (vale 24 horas y solo se puede usar una vez):\n${link}`;
+  return (
+    <section className="tarjeta p-5 text-sm">
+      <h2 className="mb-1 text-lg">Acceso a su cuenta</h2>
+      <p className="text-cafe-500">Si olvidó su contraseña, genera un enlace y envíaselo por WhatsApp. Solo sirve una vez y vence en 24 horas.</p>
+      {link ? (
+        <div className="mt-3 space-y-2">
+          <input readOnly value={link} aria-label="Enlace para nueva contraseña" className="campo text-xs" onFocus={(e) => e.currentTarget.select()} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-secundario btn-sm" onClick={async () => { try { await navigator.clipboard.writeText(link); notify("Enlace copiado."); } catch { notify("Selecciona el enlace y cópialo.", "info"); } }}><Copy className="size-4" /> Copiar</button>
+            {c.phone && <a className="btn-primario btn-sm" href={whatsappLink(c.phone, text)} target="_blank" rel="noreferrer noopener"><MessageCircle className="size-4" /> Enviar por WhatsApp</a>}
+          </div>
+        </div>
+      ) : (
+        <LoadingButton className="btn-secundario btn-sm mt-3" loading={m.isPending} disabled={!c.isActive} onClick={() => m.mutate()}>Generar enlace para nueva contraseña</LoadingButton>
+      )}
+    </section>
+  );
+}
+
 export function AdminCustomerDetail() {
   const { id = "" } = useParams();
   const qc = useQueryClient();
@@ -178,7 +336,13 @@ export function AdminCustomerDetail() {
   const [confirm, setConfirm] = useState(false);
   const { data: c, isLoading } = useQuery({
     queryKey: ["admin", "customer", id],
-    queryFn: () => adminApi.get<{ customer: Customer & { addresses: { id: string; label: string; city: string }[]; orders: { id: string; number: string; totalCents: number; status: OrderStatus; paymentStatus: PaymentStatus; createdAt: string }[] } }>(`/customers/${id}`).then((r) => r.customer),
+    queryFn: () => adminApi.get<{ customer: Customer & {
+      addresses: { id: string; label: string; street: string; city: string }[];
+      favorites: { id: string; name: string; slug: string }[];
+      purchases: Purchase[];
+      purchasesTotalCents: number;
+      orders: { id: string; number: string; totalCents: number; status: OrderStatus; paymentStatus: PaymentStatus; createdAt: string }[];
+    } }>(`/customers/${id}`).then((r) => r.customer),
   });
   const toggle = useMutation({
     mutationFn: () => adminApi.send("PATCH", `/customers/${id}/active`, { isActive: !c!.isActive }),
@@ -188,32 +352,57 @@ export function AdminCustomerDetail() {
   if (isLoading || !c) return <Spinner />;
   return (
     <>
-      <PageHeader title={`${c.firstName} ${c.lastName}`} subtitle={`Cliente desde ${shortDate(c.createdAt)}`} actions={<>
+      <PageHeader title={`${c.firstName} ${c.lastName}`} subtitle={`Cliente desde ${shortDate(c.createdAt)}${c.lastLoginAt ? ` · último acceso ${shortDate(c.lastLoginAt)}` : ""}`} actions={<>
         <Link to="/admin/clientes" className="btn-fantasma">Volver</Link>
+        {c.phone && <a href={whatsappUrl(c.phone)} target="_blank" rel="noreferrer noopener" className="btn-secundario"><MessageCircle className="size-4" /> WhatsApp</a>}
         <button className={c.isActive ? "btn-fantasma text-error" : "btn-secundario"} onClick={() => setConfirm(true)}>{c.isActive ? "Desactivar cuenta" : "Reactivar cuenta"}</button>
       </>} />
       <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
-        <section className="tarjeta p-5 text-sm">
-          <h2 className="mb-2 text-lg">Contacto</h2>
-          <p><a href={`mailto:${c.email}`} className="text-rosa-600 hover:underline">{c.email}</a></p>
-          <p>{c.phone ?? "Sin teléfono"}</p>
-          <p className="mt-2">{c.emailVerifiedAt ? "Correo verificado" : "Correo sin verificar"}</p>
-          <h3 className="mt-4 mb-1 font-sans font-bold">Direcciones</h3>
-          {c.addresses.length ? c.addresses.map((a) => <p key={a.id}>{a.label} · {a.city}</p>) : <p className="text-cafe-500">Ninguna</p>}
-        </section>
+        <div className="space-y-6">
+          <section className="tarjeta p-5 text-sm">
+            <h2 className="mb-2 text-lg">Contacto</h2>
+            <p>{c.phone ? <a href={whatsappUrl(c.phone)} target="_blank" rel="noreferrer noopener" className="font-semibold text-exito hover:underline">WhatsApp {c.phone}</a> : <span className="text-cafe-500">Sin teléfono registrado</span>}</p>
+            <p className="mt-1"><a href={`mailto:${c.email}`} className="text-rosa-600 hover:underline">{c.email}</a></p>
+            <h3 className="mt-4 mb-1 font-sans font-bold">Direcciones</h3>
+            {c.addresses.length ? c.addresses.map((a) => <p key={a.id}>{a.label}: {a.street}, {a.city}</p>) : <p className="text-cafe-500">Ninguna</p>}
+            <h3 className="mt-4 mb-1 font-sans font-bold">Favoritos</h3>
+            {c.favorites.length ? <p>{c.favorites.map((f) => f.name).join(", ")}</p> : <p className="text-cafe-500">Ninguno</p>}
+          </section>
+          <PasswordLink c={c} />
+        </div>
         <section>
-          <h2 className="mb-3 text-lg">Pedidos</h2>
-          <Table head={["Pedido", "Fecha", "Estado", "Pago", "Total"]} empty={!c.orders.length}>
-            {c.orders.map((o) => (
-              <tr key={o.id}>
-                <td className="px-4 py-3"><Link to={`/admin/pedidos/${o.id}`} className="font-bold text-rosa-600 hover:underline">{o.number}</Link></td>
-                <td className="px-4 py-3">{shortDate(o.createdAt)}</td>
-                <td className="px-4 py-3"><OrderStatusBadge status={o.status} /></td>
-                <td className="px-4 py-3"><PaymentStatusBadge status={o.paymentStatus} /></td>
-                <td className="px-4 py-3 font-semibold">{money(o.totalCents)}</td>
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="text-lg">Compras registradas</h2>
+            <p className="text-sm text-cafe-500">Total: <strong className="text-cafe-900">{money(c.purchasesTotalCents)}</strong></p>
+          </div>
+          <Table head={["Fecha", "Producto", "Piezas", "Importe", "Nota"]} empty={!c.purchases.length}>
+            {c.purchases.map((p) => (
+              <tr key={p.id}>
+                <td className="px-4 py-3 text-cafe-500">{shortDate(p.createdAt)}</td>
+                <td className="px-4 py-3 font-semibold">{p.product.name}</td>
+                <td className="px-4 py-3 tabular-nums">{p.quantity}</td>
+                <td className="px-4 py-3 tabular-nums">{money(p.totalCents)}</td>
+                <td className="px-4 py-3 text-cafe-500">{p.note}</td>
               </tr>
             ))}
           </Table>
+          {!c.purchases.length && <p className="mt-2 text-sm text-cafe-500">Al registrar una venta en <Link to="/admin/inventario?venta=1" className="font-semibold text-rosa-600 hover:underline">Inventario y ventas</Link>, elige a esta clienta para que aparezca aquí y en su cuenta.</p>}
+          {c.orders.length > 0 && (
+            <>
+              <h2 className="mt-8 mb-3 text-lg">Pedidos en línea</h2>
+              <Table head={["Pedido", "Fecha", "Estado", "Pago", "Total"]}>
+                {c.orders.map((o) => (
+                  <tr key={o.id}>
+                    <td className="px-4 py-3"><Link to={`/admin/pedidos/${o.id}`} className="font-bold text-rosa-600 hover:underline">{o.number}</Link></td>
+                    <td className="px-4 py-3">{shortDate(o.createdAt)}</td>
+                    <td className="px-4 py-3"><OrderStatusBadge status={o.status} /></td>
+                    <td className="px-4 py-3"><PaymentStatusBadge status={o.paymentStatus} /></td>
+                    <td className="px-4 py-3 font-semibold">{money(o.totalCents)}</td>
+                  </tr>
+                ))}
+              </Table>
+            </>
+          )}
         </section>
       </div>
       <ConfirmDialog open={confirm} title={c.isActive ? "¿Desactivar esta cuenta?" : "¿Reactivar esta cuenta?"} danger={c.isActive} loading={toggle.isPending} onConfirm={() => toggle.mutate()} onClose={() => setConfirm(false)}>

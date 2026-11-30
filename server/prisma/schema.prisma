@@ -83,6 +83,7 @@ enum InventoryMovementType {
   ADJUSTMENT // ajuste
   RESERVATION // apartado al crear pedido
   RELEASE // liberación por cancelación/expiración
+  SALE // venta registrada por la administración (pedido por WhatsApp)
 }
 
 // ─────────────────────────── Usuarios y acceso ───────────────────────────
@@ -98,6 +99,7 @@ model User {
   isActive         Boolean   @default(true)
   emailVerifiedAt  DateTime?
   failedLoginCount Int       @default(0)
+  lastLoginAt      DateTime?
   lockedUntil      DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -112,7 +114,8 @@ model User {
   couponRedemptions CouponRedemption[]
   auditLogs         AuditLog[]
   refundsCreated    Refund[]
-  inventoryMoves    InventoryMovement[]
+  inventoryMoves    InventoryMovement[] @relation("MovementAuthor")
+  purchases         InventoryMovement[] @relation("CustomerPurchases")
 
   @@index([role])
 }
@@ -483,13 +486,20 @@ model InventoryMovement {
   reason    String                @db.VarChar(255)
   orderId   String?
   userId    String?
+  /// Cliente al que se le vendió (solo en ventas registradas).
+  customerId     String?
+  /// Precio por pieza al momento de la venta, en centavos (solo en ventas).
+  unitPriceCents Int?
   createdAt DateTime              @default(now())
   product   Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
   order     Order?                @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  user      User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user      User?                 @relation("MovementAuthor", fields: [userId], references: [id], onDelete: SetNull)
+  customer  User?                 @relation("CustomerPurchases", fields: [customerId], references: [id], onDelete: SetNull)
 
   @@index([productId, createdAt])
   @@index([orderId])
+  @@index([customerId, createdAt])
+  @@index([type, createdAt])
 }
 
 // ─────────────────────────── Entregas y configuración ───────────────────────────

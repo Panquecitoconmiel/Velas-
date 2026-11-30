@@ -122,6 +122,8 @@ export interface StoreSettings {
   /** Recomendaciones de uso y cuidado (se muestran en cada producto). */
   careGuide: string | null;
   paymentsEnabled: boolean;
+  /** Hay proveedor de correo configurado (verificación y recuperación por correo). */
+  emailEnabled: boolean;
   currency: string;
 }
 
@@ -200,4 +202,15 @@ export interface SlotAvailability {
   closedReason: string | null;
   leadHours: number;
   slots: { id: string; label: string; remaining: number; available: boolean; reason: string | null }[];
+}
+
+/** Compra registrada por Auroma Candles (pedido cerrado por WhatsApp). */
+export interface Purchase {
+  id: string;
+  quantity: number;
+  unitPriceCents: number;
+  totalCents: number;
+  note: string;
+  createdAt: string;
+  product: { id: string; name: string; slug: string; image: string | null };
 }

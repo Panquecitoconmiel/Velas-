@@ -3,7 +3,8 @@ import type { AuthTokenType, User } from "@prisma/client";
 import { env } from "../config/env.js";
 import { prisma } from "../config/prisma.js";
 import { randomToken, sha256 } from "../utils/crypto.js";
-import { AppError, badRequest, conflict, unauthorized } from "../utils/errors.js";
+import { AppError, badRequest, conflict, notFound, unauthorized } from "../utils/errors.js";
+import { audit } from "./audit.service.js";
 import { sendMail, storeName } from "./mail.service.js";
 
 const BCRYPT_COST = env.isTest ? 4 : 12;
@@ -72,7 +73,7 @@ export async function sendVerificationEmail(user: Pick<User, "id" | "email" | "f
   });
 }
 
-export async function register(input: { firstName: string; lastName: string; email: string; password: string }) {
+export async function register(input: { firstName: string; lastName: string; email: string; password: string; phone?: string | null }) {
   const exists = await prisma.user.findUnique({ where: { email: input.email } });
   if (exists) throw conflict("No fue posible crear la cuenta con ese correo. Si ya tienes cuenta, inicia sesión.");
 
@@ -81,6 +82,7 @@ export async function register(input: { firstName: string; lastName: string; ema
       email: input.email,
       firstName: input.firstName,
       lastName: input.lastName,
+      phone: input.phone || null,
       passwordHash: await hashPassword(input.password),
       role: "CUSTOMER", // el registro público nunca crea administradores
     },
@@ -115,9 +117,7 @@ export async function login(email: string, password: string) {
   }
   if (!user.isActive) throw unauthorized("Esta cuenta está desactivada. Contáctanos para más información.");
 
-  if (user.failedLoginCount > 0 || user.lockedUntil) {
-    await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: 0, lockedUntil: null } });
-  }
+  await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() } });
   return user;
 }
 
@@ -137,6 +137,19 @@ export async function forgotPassword(email: string) {
     text: `Hola ${user.firstName}:\n\nRecibimos una solicitud para restablecer tu contraseña. Usa el botón (el enlace vale 1 hora).\n\nSi no fuiste tú, ignora este mensaje: tu contraseña no cambiará.`,
     action: { label: "Crear nueva contraseña", url: `${env.CLIENT_URL}/restablecer-contrasena?token=${token}` },
   });
+}
+
+/**
+ * Enlace de un solo uso para que un cliente cree una nueva contraseña, generado por la administración
+ * (para enviarlo por WhatsApp cuando el cliente no tiene acceso a su correo). Vale 24 horas.
+ */
+export async function createPasswordLink(adminId: string, customerId: string) {
+  const user = await prisma.user.findFirst({ where: { id: customerId, role: "CUSTOMER" } });
+  if (!user) throw notFound("Cliente no encontrado.");
+  if (!user.isActive) throw badRequest("La cuenta está desactivada. Actívala antes de generar el enlace.");
+  const token = await issueToken(user.id, "PASSWORD_RESET", 24 * 60);
+  await audit({ userId: adminId, action: "customer.password_link", entity: "User", entityId: user.id });
+  return { url: `${env.CLIENT_URL}/restablecer-contrasena?token=${token}`, expiresInHours: 24 };
 }
 
 export async function resetPassword(token: string, password: string) {

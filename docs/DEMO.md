@@ -1,20 +1,19 @@
 # Demostración de diseño (modo vitrina)
 
-Versión de la tienda de velas de Mafer para **mostrar el diseño a clientes**. Funciona sin servidor ni base de datos y se publica gratis en **Cloudflare Pages**.
+Versión de la tienda de Auroma Candles para **mostrar el diseño a clientes**. Funciona sin servidor ni base de datos y se publica gratis en **Cloudflare Pages**.
 
 ## Qué se puede hacer
 
-- Recorrer portada, catálogo, filtros, búsqueda y detalle de productos.
-- Personalizar recuerdos para eventos (paquete, listón, etiqueta) y ver el precio calculado.
-- Cotizar o pedir por WhatsApp desde el producto o el carrito.
-- Cambiar la temporada del sitio desde el panel (Configuración › Temporada del sitio); el cambio se guarda solo en ese navegador.
-- Agregar al carrito, crear una cuenta de prueba y completar el checkout. Se crea un **pedido de prueba**; no se cobra nada.
-- Ver «Mi cuenta»: pedidos, direcciones y favoritos.
-- Entrar al **panel administrativo** en modo solo lectura con:
-  - correo: `admin@demo.auroma`
-  - contraseña: `demo1234`
+- Recorrer portada, catálogo, búsqueda y la ficha de cada vela (descripción, detalles, uso y cuidado).
+- Armar el carrito y **enviar el pedido por WhatsApp** (el mensaje se escribe solo). La tienda no cobra en línea.
+- Crear una cuenta de cliente (con WhatsApp opcional), guardar favoritos y ver **Mis compras**.
+- Entrar al **panel** con `admin@demo.auroma` / `demo1234` (o desde «Acceso administración», al pie de la página):
+  - **Registrar venta** de un pedido cerrado por WhatsApp: descuenta existencias y, si eliges a la clienta, aparece en su cuenta.
+  - Ver el **Resumen** (ventas, existencias, clientes), **Clientes** (WhatsApp, compras, favoritos) y generar un **enlace para nueva contraseña**.
+  - Cambiar la temporada del sitio (Configuración › Temporada del sitio).
+  - Productos, categorías y configuración se ven en modo solo lectura.
 
-Todo lo que hace cada visitante (carrito, cuenta, pedidos) se guarda **solo en su navegador**. No se envían correos ni se procesan pagos.
+Todo lo que hace cada visitante (cuentas, carrito, ventas de prueba) se guarda **solo en su navegador**. No se envían correos ni mensajes.
 
 ## Publicar en Cloudflare Pages (una sola vez)
 

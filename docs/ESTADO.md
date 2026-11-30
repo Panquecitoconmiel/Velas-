@@ -43,6 +43,15 @@ Entorno: MySQL 8.0.46 local, Node 22, pnpm 10.28.
 - Verificación al arrancar en producción: se detiene si falta https en `CLIENT_URL`, si la base apunta a localhost o si Stripe no tiene secreto de webhook.
 - Probado con una instalación limpia en modo producción: tienda, panel, subida de fotos sin fondo, cabeceras de seguridad y que no se registren tokens. La imagen de Docker no se pudo construir en este entorno (Docker Hub bloqueado); se construye en Railway.
 
+## Modo de operación: vitrina + inventario + clientes (30 nov 2026)
+
+- La tienda no cobra en línea: el carrito envía el pedido por WhatsApp. Si algún día se configuran claves de Stripe, reaparecen checkout, pedidos en línea, pagos y cupones.
+- **Ventas por WhatsApp** (`POST /admin/sales`): la administración registra cada pedido cerrado; descuenta existencias con control de concurrencia (no deja vender más de lo que hay), guarda el precio del momento y, opcionalmente, liga la venta a un cliente. Movimiento de inventario tipo `SALE` (migración `20261130120000_ventas_whatsapp`).
+- **Resumen del panel**: ventas registradas (hoy, mes, 14 días), piezas y valor del inventario, clientes, más vendidas, inventario bajo y últimos movimientos.
+- **Clientes**: WhatsApp, compras, favoritos, último acceso; botón para generar un enlace de un solo uso (24 h) para crear nueva contraseña y enviarlo por WhatsApp.
+- **Cuenta del cliente**: Mis compras (lo que registra la tienda), favoritos, direcciones, datos y contraseña; WhatsApp opcional al registrarse. Sin proveedor de correo, «Recuperar contraseña» lleva a WhatsApp y no se muestra el aviso de verificar correo.
+- Pruebas nuevas en `server/tests/sales.test.ts` (ventas, sobreventa, ventas simultáneas, permisos, compras por cliente, enlace de contraseña, WhatsApp en registro, último acceso).
+
 ## Pendiente (siguientes etapas)
 
 1. Adjuntar imagen de referencia en pasteles personalizados.

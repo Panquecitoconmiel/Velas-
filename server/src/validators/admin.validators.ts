@@ -83,6 +83,17 @@ export const inventoryAdjustSchema = z
   })
   .strict();
 
+export const saleSchema = z
+  .object({
+    items: z
+      .array(z.object({ productId: z.string().min(1).max(40), quantity: z.number().int().min(1, "La cantidad mínima es 1.").max(1000) }).strict())
+      .min(1, "Agrega al menos un producto.")
+      .max(30),
+    customerId: z.string().min(1).max(40).nullish(),
+    note: z.string().trim().max(200).optional(),
+  })
+  .strict();
+
 export const orderStatusSchema = z
   .object({
     status: z.enum(["IN_PREPARATION", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]),

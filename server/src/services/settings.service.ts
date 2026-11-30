@@ -40,6 +40,8 @@ export function publicSettings(s: Settings) {
     careGuide: s.careGuide,
     season: s.season,
     paymentsEnabled: env.stripeEnabled,
+    /** Hay proveedor de correo: se muestran verificación y recuperación de contraseña por correo. */
+    emailEnabled: env.isTest || !!env.RESEND_API_KEY,
     currency: env.STRIPE_CURRENCY,
   };
 }

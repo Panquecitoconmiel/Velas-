@@ -91,7 +91,7 @@ function AccountMenu() {
           <div className="pt-1.5">
             {isAdmin && <Link role="menuitem" to="/admin" className={item}><LayoutDashboard className="size-4" /> Panel de administración</Link>}
             <Link role="menuitem" to="/cuenta" className={item}><User className="size-4" /> Mi cuenta</Link>
-            <Link role="menuitem" to="/cuenta/pedidos" className={item}><Package className="size-4" /> Mis pedidos</Link>
+            <Link role="menuitem" to="/cuenta/compras" className={item}><Package className="size-4" /> Mis compras</Link>
             <button
               role="menuitem"
               className={item}
@@ -250,7 +250,7 @@ function Footer() {
             <ul className="space-y-2 text-sm">
               <li><Link className={link} to="/catalogo">Catálogo completo</Link></li>
               <li><Link className={link} to="/promociones">Promociones</Link></li>
-              <li><Link className={link} to="/cuenta/pedidos">Mis pedidos</Link></li>
+              <li><Link className={link} to="/cuenta/compras">Mis compras</Link></li>
             </ul>
           </div>
           <div>
@@ -271,7 +271,7 @@ function Footer() {
           </div>
         </div>
         <div className="border-t border-rosa-200">
-          <p className="contenedor py-5 text-xs text-cafe-500">© {new Date().getFullYear()} Auroma Candles. Velas artesanales hechas a mano en la Ciudad de México.</p>
+          <p className="contenedor py-5 text-xs text-cafe-500">© {new Date().getFullYear()} Auroma Candles. Velas artesanales hechas a mano en la Ciudad de México. <Link to="/ingresar?volver=/admin" className="ml-2 underline-offset-2 hover:underline">Acceso administración</Link></p>
         </div>
       </div>
     </footer>

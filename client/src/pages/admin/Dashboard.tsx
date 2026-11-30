@@ -1,22 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ErrorState, OrderStatusBadge, PaymentStatusBadge, Spinner } from "../../components/ui";
+import { ErrorState, Spinner } from "../../components/ui";
 import { PageHeader, Table } from "../../layouts/AdminLayout";
 import { money, shortDateTime } from "../../lib/format";
 import { adminApi } from "../../services/api";
-import type { OrderStatus, PaymentStatus } from "../../types";
 
 interface Dashboard {
-  salesTodayCents: number; ordersPaidToday: number; salesMonthCents: number; ordersPaidMonth: number;
-  collectedMonthCents: number; refundedMonthCents: number; newOrdersToday: number; pendingPayment: number;
-  inPreparation: number; readyForDelivery: number;
+  salesToday: { cents: number; pieces: number };
+  salesMonth: { cents: number; pieces: number };
+  published: number; drafts: number; piecesInStock: number; stockValueCents: number;
+  customers: number; newCustomers: number;
   lowStock: { id: string; name: string; stock: number; lowStockThreshold: number }[];
-  topProducts: { productId: string | null; name: string; quantity: number; revenueCents: number }[];
+  topProducts: { productId: string; name: string; quantity: number }[];
   salesSeries: { date: string; cents: number }[];
-  recentOrders: { id: string; number: string; customer: string; totalCents: number; status: OrderStatus; paymentStatus: PaymentStatus; createdAt: string }[];
+  recentMovements: { id: string; type: string; quantity: number; stockAfter: number; reason: string; createdAt: string; product: string; totalCents: number | null; customer: { id: string; name: string } | null; by: string | null }[];
 }
+
+export const MOVE_LABEL: Record<string, string> = { IN: "Entrada", OUT: "Salida", ADJUSTMENT: "Ajuste", RESERVATION: "Apartado", RELEASE: "Liberado", SALE: "Venta" };
 
 function Stat({ label, value, hint, to }: { label: string; value: string | number; hint?: string; to?: string }) {
   const body = (
@@ -31,7 +33,7 @@ function Stat({ label, value, hint, to }: { label: string; value: string | numbe
 
 const dayLabel = (d: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
 
-/** Barras de una sola serie (ventas cobradas por día), con tooltip por barra y tabla accesible. */
+/** Barras de una sola serie (ventas registradas por día), con tooltip por barra y tabla accesible. */
 function SalesChart({ series }: { series: Dashboard["salesSeries"] }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(...series.map((s) => s.cents), 1);
@@ -39,11 +41,11 @@ function SalesChart({ series }: { series: Dashboard["salesSeries"] }) {
   return (
     <figure className="tarjeta p-5">
       <figcaption className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-display text-lg text-cafe-900">Ventas cobradas · últimos 14 días</span>
+        <span className="font-display text-lg text-cafe-900">Ventas registradas · últimos 14 días</span>
         <span className="text-sm text-cafe-500">Total {money(total)}</span>
       </figcaption>
       {total === 0 ? (
-        <p className="py-10 text-center text-sm text-cafe-500">Aún no hay ventas cobradas en este periodo.</p>
+        <p className="py-10 text-center text-sm text-cafe-500">Aún no hay ventas registradas en este periodo. Regístralas en <Link to="/admin/inventario" className="font-semibold text-rosa-600 hover:underline">Inventario y ventas</Link> cuando cierres un pedido por WhatsApp.</p>
       ) : (
         <div className="relative">
           <div className="flex h-44 items-end gap-[2px] border-b border-crema-300" aria-hidden="true">
@@ -77,59 +79,61 @@ function SalesChart({ series }: { series: Dashboard["salesSeries"] }) {
 export default function AdminDashboard() {
   const { data: d, isLoading, isError, refetch } = useQuery({ queryKey: ["admin", "dashboard"], queryFn: () => adminApi.get<Dashboard>("/dashboard"), refetchInterval: 60_000 });
   if (isLoading) return <Spinner />;
-  if (isError || !d) return <ErrorState message="No pudimos cargar el dashboard." onRetry={refetch} />;
+  if (isError || !d) return <ErrorState message="No pudimos cargar el resumen." onRetry={refetch} />;
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle="Indicadores calculados con los pedidos y pagos registrados." />
+      <PageHeader
+        title="Resumen"
+        subtitle="Ventas que registras desde el panel, inventario y clientes. Los pedidos se acuerdan por WhatsApp."
+        actions={<Link to="/admin/inventario?venta=1" className="btn-primario"><ShoppingBag className="size-4" /> Registrar venta</Link>}
+      />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Ventas de hoy" value={money(d.salesTodayCents)} hint={`${d.ordersPaidToday} pedido(s) pagado(s)`} />
-        <Stat label="Ventas del mes" value={money(d.salesMonthCents)} hint={`${d.ordersPaidMonth} pedido(s) pagado(s)`} />
-        <Stat label="Ingresos cobrados (mes)" value={money(d.collectedMonthCents - d.refundedMonthCents)} hint={`Cobrado ${money(d.collectedMonthCents)} · Reembolsado ${money(d.refundedMonthCents)}`} />
-        <Stat label="Pedidos nuevos hoy" value={d.newOrdersToday} to="/admin/pedidos" />
-        <Stat label="Pendientes de pago" value={d.pendingPayment} hint="Aún no cuentan como ingreso" to="/admin/pedidos?estado=PENDING_PAYMENT" />
-        <Stat label="Por preparar" value={d.inPreparation} hint="Confirmados y en preparación" to="/admin/pedidos?estado=IN_PREPARATION" />
-        <Stat label="Listos para entregar" value={d.readyForDelivery} to="/admin/pedidos?estado=READY" />
-        <Stat label="Inventario bajo" value={d.lowStock.length} to="/admin/inventario" />
+        <Stat label="Ventas de hoy" value={money(d.salesToday.cents)} hint={`${d.salesToday.pieces} pieza(s)`} />
+        <Stat label="Ventas del mes" value={money(d.salesMonth.cents)} hint={`${d.salesMonth.pieces} pieza(s)`} />
+        <Stat label="Piezas en existencia" value={d.piecesInStock} hint={`Valor a precio de venta: ${money(d.stockValueCents)}`} to="/admin/inventario" />
+        <Stat label="Clientes registrados" value={d.customers} hint={`${d.newCustomers} nuevo(s) este mes`} to="/admin/clientes" />
+        <Stat label="Productos publicados" value={d.published} hint={d.drafts ? `${d.drafts} en borrador` : "Visibles en la tienda"} to="/admin/productos" />
+        <Stat label="Inventario bajo" value={d.lowStock.length} hint={d.lowStock.length ? "Revisa y registra producción" : "Todo en orden"} to="/admin/inventario" />
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <SalesChart series={d.salesSeries} />
         <div className="tarjeta p-5">
-          <h2 className="mb-3 text-lg">Más vendidos del mes</h2>
+          <h2 className="mb-3 text-lg">Más vendidas del mes</h2>
           {d.topProducts.length ? (
             <ol className="space-y-2 text-sm">
               {d.topProducts.map((p, i) => (
-                <li key={p.name} className="flex items-center gap-3">
+                <li key={p.productId} className="flex items-center gap-3">
                   <span className="grid size-6 place-items-center rounded-full bg-rosa-100 text-xs font-bold text-rosa-700">{i + 1}</span>
                   <span className="flex-1">{p.name}</span>
-                  <span className="text-cafe-500">{p.quantity} pzs</span>
-                  <span className="font-semibold">{money(p.revenueCents)}</span>
+                  <span className="font-semibold">{p.quantity} pzs</span>
                 </li>
               ))}
             </ol>
-          ) : <p className="text-sm text-cafe-500">Sin ventas cobradas este mes.</p>}
+          ) : <p className="text-sm text-cafe-500">Sin ventas registradas este mes.</p>}
           {d.lowStock.length > 0 && (
             <>
               <h2 className="mt-6 mb-3 flex items-center gap-2 text-lg"><AlertTriangle className="size-4 text-aviso" /> Inventario bajo</h2>
               <ul className="space-y-1.5 text-sm">
-                {d.lowStock.map((p) => <li key={p.id} className="flex justify-between"><span>{p.name}</span><span className="font-bold text-aviso">{p.stock} / mín. {p.lowStockThreshold}</span></li>)}
+                {d.lowStock.map((p) => <li key={p.id} className="flex justify-between"><span>{p.name}</span><span className={`font-bold ${p.stock === 0 ? "text-error" : "text-aviso"}`}>{p.stock === 0 ? "Agotado" : `${p.stock} / mín. ${p.lowStockThreshold}`}</span></li>)}
               </ul>
             </>
           )}
         </div>
       </div>
 
-      <h2 className="mt-8 mb-3 text-xl">Últimos pedidos</h2>
-      <Table head={["Pedido", "Cliente", "Fecha", "Estado", "Pago", "Total"]} empty={!d.recentOrders.length}>
-        {d.recentOrders.map((o) => (
-          <tr key={o.id} className="hover:bg-crema-50">
-            <td className="px-4 py-3 font-bold"><Link className="text-rosa-600 hover:underline" to={`/admin/pedidos/${o.id}`}>{o.number}</Link></td>
-            <td className="px-4 py-3">{o.customer}</td>
-            <td className="px-4 py-3 text-cafe-500">{shortDateTime(o.createdAt)}</td>
-            <td className="px-4 py-3"><OrderStatusBadge status={o.status} /></td>
-            <td className="px-4 py-3"><PaymentStatusBadge status={o.paymentStatus} /></td>
-            <td className="px-4 py-3 font-semibold">{money(o.totalCents)}</td>
+      <h2 className="mt-8 mb-3 text-xl">Últimos movimientos</h2>
+      <Table head={["Fecha", "Producto", "Tipo", "Cantidad", "Cliente", "Importe", "Nota"]} empty={!d.recentMovements.length}>
+        {d.recentMovements.map((m) => (
+          <tr key={m.id} className="hover:bg-crema-50">
+            <td className="px-4 py-3 text-cafe-500">{shortDateTime(m.createdAt)}</td>
+            <td className="px-4 py-3 font-semibold">{m.product}</td>
+            <td className="px-4 py-3">{MOVE_LABEL[m.type] ?? m.type}</td>
+            <td className={`px-4 py-3 font-bold ${m.quantity < 0 ? "text-error" : "text-exito"}`}>{m.quantity > 0 ? `+${m.quantity}` : m.quantity}</td>
+            <td className="px-4 py-3">{m.customer ? <Link className="text-rosa-600 hover:underline" to={`/admin/clientes/${m.customer.id}`}>{m.customer.name}</Link> : "—"}</td>
+            <td className="px-4 py-3">{m.totalCents != null ? money(m.totalCents) : "—"}</td>
+            <td className="px-4 py-3 text-cafe-500">{m.reason}</td>
           </tr>
         ))}
       </Table>

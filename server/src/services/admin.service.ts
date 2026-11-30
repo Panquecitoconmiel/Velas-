@@ -6,6 +6,7 @@ import { orderNumber, parseDateOnly, slugify, toDateOnly } from "../utils/format
 import type * as V from "../validators/admin.validators.js";
 import { audit } from "./audit.service.js";
 import { orderDetailInclude, releaseOrderHolds, serializeOrder, slotLabels } from "./order.service.js";
+import { customerPurchases } from "./sales.service.js";
 import { storeLocalToUtc, storeToday } from "./settings.service.js";
 
 // ─────────────── Dashboard ───────────────
@@ -208,7 +209,7 @@ export async function listInventory() {
   return prisma.product.findMany({
     where: { status: { not: "ARCHIVED" } },
     orderBy: [{ inventoryMode: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, inventoryMode: true, stock: true, lowStockThreshold: true, status: true, isAvailable: true },
+    select: { id: true, name: true, inventoryMode: true, stock: true, lowStockThreshold: true, status: true, isAvailable: true, priceCents: true, salePriceCents: true },
   });
 }
 
@@ -235,7 +236,12 @@ export async function listMovements(productId?: string) {
     where: productId ? { productId } : undefined,
     orderBy: { createdAt: "desc" },
     take: 100,
-    include: { product: { select: { name: true } }, user: { select: { firstName: true, lastName: true } }, order: { select: { number: true } } },
+    include: {
+      product: { select: { name: true } },
+      user: { select: { firstName: true, lastName: true } },
+      customer: { select: { id: true, firstName: true, lastName: true } },
+      order: { select: { number: true } },
+    },
   });
 }
 
@@ -368,6 +374,7 @@ export async function listCustomers(q: z.infer<typeof V.listQuerySchema>) {
         { email: { contains: q.q } },
         { firstName: { contains: q.q } },
         { lastName: { contains: q.q } },
+        { phone: { contains: q.q } },
       ],
     }),
   };
@@ -378,7 +385,10 @@ export async function listCustomers(q: z.infer<typeof V.listQuerySchema>) {
       orderBy: { createdAt: "desc" },
       skip: (q.page - 1) * q.pageSize,
       take: q.pageSize,
-      select: { id: true, firstName: true, lastName: true, email: true, phone: true, isActive: true, emailVerifiedAt: true, createdAt: true, _count: { select: { orders: true } } },
+      select: {
+        id: true, firstName: true, lastName: true, email: true, phone: true, isActive: true, emailVerifiedAt: true, createdAt: true, lastLoginAt: true,
+        _count: { select: { orders: true, purchases: true, favorites: true } },
+      },
     }),
   ]);
   return { items: users, total, page: q.page, pageSize: q.pageSize, totalPages: Math.max(1, Math.ceil(total / q.pageSize)) };
@@ -389,12 +399,21 @@ export async function getCustomer(id: string) {
     where: { id, role: "CUSTOMER" },
     select: {
       id: true, firstName: true, lastName: true, email: true, phone: true, isActive: true, emailVerifiedAt: true, createdAt: true,
+      lastLoginAt: true,
       addresses: true,
+      favorites: { orderBy: { createdAt: "desc" }, select: { product: { select: { id: true, name: true, slug: true } } } },
       orders: { orderBy: { createdAt: "desc" }, take: 50, select: { id: true, number: true, totalCents: true, status: true, paymentStatus: true, createdAt: true } },
     },
   });
   if (!u) throw notFound("Cliente no encontrado.");
-  return { ...u, orders: u.orders.map((o) => ({ ...o, number: orderNumber(o.number) })) };
+  const purchases = await customerPurchases(id);
+  return {
+    ...u,
+    favorites: u.favorites.map((f) => f.product),
+    purchases,
+    purchasesTotalCents: purchases.reduce((s, p) => s + p.totalCents, 0),
+    orders: u.orders.map((o) => ({ ...o, number: orderNumber(o.number) })),
+  };
 }
 
 export async function setCustomerActive(adminId: string, id: string, isActive: boolean) {

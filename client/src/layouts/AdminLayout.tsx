@@ -1,23 +1,26 @@
-import { CreditCard, LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingCart, Store, Tags, TicketPercent, Users, Warehouse, X } from "lucide-react";
+import { CreditCard, KeyRound, LayoutDashboard, LogOut, Menu, Package, Settings, ShoppingCart, Store, Tags, TicketPercent, Users, Warehouse, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
+import { useStore } from "../hooks/useShop";
 
+/** Secciones del panel. Pedidos, pagos y cupones solo aparecen si la tienda cobra en línea (Stripe). */
 const NAV = [
-  { to: "/admin", label: "Dashboard", Icon: LayoutDashboard, end: true },
-  { to: "/admin/pedidos", label: "Pedidos", Icon: ShoppingCart },
+  { to: "/admin", label: "Resumen", Icon: LayoutDashboard, end: true },
+  { to: "/admin/inventario", label: "Inventario y ventas", Icon: Warehouse },
   { to: "/admin/productos", label: "Productos", Icon: Package },
   { to: "/admin/categorias", label: "Categorías", Icon: Tags },
-  { to: "/admin/inventario", label: "Inventario", Icon: Warehouse },
   { to: "/admin/clientes", label: "Clientes", Icon: Users },
-  { to: "/admin/pagos", label: "Pagos", Icon: CreditCard },
-  { to: "/admin/promociones", label: "Cupones", Icon: TicketPercent },
+  { to: "/admin/pedidos", label: "Pedidos en línea", Icon: ShoppingCart, online: true },
+  { to: "/admin/pagos", label: "Pagos", Icon: CreditCard, online: true },
+  { to: "/admin/promociones", label: "Cupones", Icon: TicketPercent, online: true },
   { to: "/admin/configuracion", label: "Configuración", Icon: Settings },
 ];
 
 export function AdminLayout() {
   const { user, logout } = useAuth();
+  const { data: store } = useStore();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
@@ -27,7 +30,7 @@ export function AdminLayout() {
 
   const nav = (
     <nav className="flex flex-col gap-1" aria-label="Administración">
-      {NAV.map(({ to, label, Icon, end }) => (
+      {NAV.filter((n) => !n.online || store?.paymentsEnabled).map(({ to, label, Icon, end }) => (
         <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition ${isActive ? "bg-rosa-100 text-rosa-700" : "text-cafe-700 hover:bg-rosa-50"}`}>
           <Icon className="size-4" /> {label}
         </NavLink>
@@ -46,6 +49,7 @@ export function AdminLayout() {
         <div className="space-y-1 border-t border-rosa-100 pt-4 text-sm">
           <p className="px-3 pb-1 text-[13px] font-semibold text-cafe-500">{user?.firstName} {user?.lastName}</p>
           <Link to="/" className="flex items-center gap-3 rounded-xl px-3 py-2 font-semibold text-cafe-700 hover:bg-rosa-50"><Store className="size-4" /> Ver tienda</Link>
+          <Link to="/cuenta/datos" className="flex items-center gap-3 rounded-xl px-3 py-2 font-semibold text-cafe-700 hover:bg-rosa-50"><KeyRound className="size-4" /> Mi contraseña</Link>
           <button onClick={async () => { await logout(); navigate("/"); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold text-cafe-700 hover:bg-rosa-50"><LogOut className="size-4" /> Cerrar sesión</button>
         </div>
       </aside>

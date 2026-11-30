@@ -205,7 +205,5 @@ describe("reembolsos y administración de pagos", () => {
     const res = await admin.patch(`/api/v1/admin/orders/${order.id}/status`).send({ status: "IN_PREPARATION" });
     expect(res.status).toBe(200);
     expect(res.body.order.history.at(-1)).toMatchObject({ action: "order.status", by: "Ana Prueba" });
-    const dash = await admin.get("/api/v1/admin/dashboard");
-    expect(dash.body).toMatchObject({ salesTodayCents: 5000, inPreparation: 1 });
   });
 });

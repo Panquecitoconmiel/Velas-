@@ -9,6 +9,14 @@ export const password = z
   .regex(/[0-9]/, "Incluye al menos un número.");
 
 const name = z.string().trim().min(1, "Campo obligatorio.").max(80);
+/** Teléfono o WhatsApp: opcional; si se escribe, al menos 10 dígitos. */
+const phone = z
+  .string()
+  .trim()
+  .max(30)
+  .refine((v) => v === "" || v.replace(/\D/g, "").length >= 10, "Escribe tu número a 10 dígitos.")
+  .optional()
+  .nullable();
 
 // Nota: el esquema NO acepta "role". El registro público siempre crea clientes.
 export const registerSchema = z
@@ -16,6 +24,7 @@ export const registerSchema = z
     firstName: name,
     lastName: name,
     email,
+    phone,
     password,
     confirmPassword: z.string(),
     acceptTerms: z.literal(true, { errorMap: () => ({ message: "Debes aceptar los términos y el aviso de privacidad." }) }),
@@ -31,7 +40,7 @@ export const resetSchema = z
 export const verifySchema = z.object({ token: z.string().min(20).max(200) });
 
 export const profileSchema = z
-  .object({ firstName: name, lastName: name, phone: z.string().trim().max(30).optional().nullable() })
+  .object({ firstName: name, lastName: name, phone })
   .strict();
 
 export const changePasswordSchema = z

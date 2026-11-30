@@ -4,7 +4,7 @@ import { Spinner } from "./components/ui";
 import { useAuth } from "./context/AuthContext";
 import { AdminLayout } from "./layouts/AdminLayout";
 import { StoreLayout } from "./layouts/StoreLayout";
-import { AccountAddresses, AccountFavorites, AccountLayout, AccountOrderDetail, AccountOrders, AccountOverview, AccountProfile } from "./pages/Account";
+import { AccountAddresses, AccountFavorites, AccountLayout, AccountOrderDetail, AccountOrders, AccountPurchases, AccountOverview, AccountProfile } from "./pages/Account";
 import { ForgotPassword, Login, Register, ResetPassword, VerifyEmail } from "./pages/Auth";
 import CartPage from "./pages/Cart";
 import Catalog from "./pages/Catalog";
@@ -61,6 +61,7 @@ export default function App() {
           <Route path="legal/:doc" element={<Legal />} />
           <Route path="cuenta" element={<RequireAuth><AccountLayout /></RequireAuth>}>
             <Route index element={<AccountOverview />} />
+            <Route path="compras" element={<AccountPurchases />} />
             <Route path="pedidos" element={<AccountOrders />} />
             <Route path="pedidos/:id" element={<AccountOrderDetail />} />
             <Route path="direcciones" element={<AccountAddresses />} />

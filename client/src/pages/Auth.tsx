@@ -1,10 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import { CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { asset } from "../lib/asset";
 import { Alert, Field, LoadingButton, Spinner } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useStore } from "../hooks/useShop";
+import { whatsappLink } from "../lib/whatsapp";
 import { api, ApiError, DEMO_MODE } from "../services/api";
 
 /** Diseño de autenticación: ilustración + tarjeta (inspirado en la referencia visual de Auroma Candles). */
@@ -83,7 +85,7 @@ export function Register() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const back = safeReturn(params.get("volver"));
-  const [f, setF] = useState({ firstName: "", lastName: "", email: "", password: "", confirmPassword: "", acceptTerms: false });
+  const [f, setF] = useState({ firstName: "", lastName: "", email: "", phone: "", password: "", confirmPassword: "", acceptTerms: false });
   const [local, setLocal] = useState<Record<string, string>>({});
   const m = useMutation({ mutationFn: () => register(f), onSuccess: () => navigate(back ?? "/cuenta?bienvenida=1", { replace: true }) });
   if (user && !m.isSuccess) return <Navigate to="/cuenta" replace />;
@@ -93,6 +95,7 @@ export function Register() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
+    if (f.phone && f.phone.replace(/\D/g, "").length < 10) errs.phone = "Escribe tu número a 10 dígitos.";
     if (f.password.length < 8) errs.password = "Usa al menos 8 caracteres.";
     else if (!/[A-Za-z]/.test(f.password) || !/\d/.test(f.password)) errs.password = "Incluye letras y números.";
     if (f.password !== f.confirmPassword) errs.confirmPassword = "Las contraseñas no coinciden.";
@@ -103,13 +106,14 @@ export function Register() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   return (
-    <AuthShell title="Crear cuenta" subtitle="Guarda tus direcciones, favoritos y sigue tus pedidos.">
+    <AuthShell title="Crear cuenta" subtitle="Guarda tus velas favoritas y consulta tus compras.">
       <form className="space-y-4" onSubmit={submit} noValidate>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nombre" autoComplete="given-name" required value={f.firstName} onChange={set("firstName")} error={err("firstName")} />
           <Field label="Apellidos" autoComplete="family-name" required value={f.lastName} onChange={set("lastName")} error={err("lastName")} />
         </div>
-        <Field label="Correo electrónico" type="email" autoComplete="email" required value={f.email} onChange={set("email")} error={err("email")} />
+        <Field label="Correo electrónico" type="email" autoComplete="email" required value={f.email} onChange={set("email")} error={err("email")} hint="Con este correo inicias sesión." />
+        <Field label="WhatsApp (opcional)" type="tel" autoComplete="tel" inputMode="tel" value={f.phone} onChange={set("phone")} error={err("phone")} hint="Para confirmarte tus pedidos más rápido." />
         <PasswordField label="Contraseña" value={f.password} onChange={(v) => setF({ ...f, password: v })} autoComplete="new-password" error={err("password")} hint="Mínimo 8 caracteres, con letras y números." />
         <PasswordField label="Confirmar contraseña" value={f.confirmPassword} onChange={(v) => setF({ ...f, confirmPassword: v })} autoComplete="new-password" error={err("confirmPassword")} />
         <div>
@@ -129,7 +133,20 @@ export function Register() {
 
 export function ForgotPassword() {
   const [email, setEmail] = useState("");
+  const { data: store } = useStore();
   const m = useMutation({ mutationFn: () => api.forgot(email.trim()) });
+  // Sin correo configurado, el enlace lo genera Auroma Candles desde su panel y lo envía por WhatsApp.
+  if (store && !store.emailEnabled) {
+    return (
+      <AuthShell title="Recuperar contraseña" subtitle="Te ayudamos por WhatsApp.">
+        <p className="text-[15px] leading-relaxed text-cafe-700">Escríbenos con el correo de tu cuenta y te enviamos un enlace para crear una nueva contraseña. El enlace sirve una sola vez y vence en 24 horas.</p>
+        <a href={whatsappLink(store.whatsapp, `¡Hola, ${store.storeName}! Olvidé mi contraseña. El correo de mi cuenta es: `)} target="_blank" rel="noreferrer noopener" className="btn-primario mt-6 w-full">
+          <MessageCircle className="size-4" /> Pedir mi enlace por WhatsApp
+        </a>
+        <p className="mt-6 text-center text-sm"><Link to="/ingresar" className="font-bold text-rosa-600 hover:underline">Volver a iniciar sesión</Link></p>
+      </AuthShell>
+    );
+  }
   return (
     <AuthShell title="Recuperar contraseña" subtitle="Te enviaremos un enlace para crear una nueva.">
       {m.isSuccess ? (
