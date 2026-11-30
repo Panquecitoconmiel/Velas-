@@ -201,17 +201,23 @@ html[data-season="AMOR"] {
 }
 
 /* Nieve en toda la página (Navidad): por encima del contenido, sin bloquear clics. */
-/* Fondo de la página: debajo del contenido (main y pie usan z-index 1), sin tapar textos ni formularios. */
+/* Nevada de fondo: debajo del contenido (main y pie usan z-index 1), sin tapar textos ni formularios.
+   Cristal blanco con un contorno helado suave para que se vea sobre el fondo crema. */
 .nieve { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; color: #ffffff; }
+.nieve .copo { position: absolute; top: -40px; display: block; animation: nevar linear infinite; will-change: transform; }
+.nieve .copo-vaiven { display: block; animation: vaiven ease-in-out infinite alternate; }
 .nieve svg {
-  position: absolute; top: -30px;
-  filter: drop-shadow(0 0 1.5px rgb(52 55 35 / 0.45)) drop-shadow(0 0 4px rgb(255 255 255 / 0.8));
-  animation: nevar linear infinite;
+  display: block; animation: girar linear infinite;
+  filter: drop-shadow(0 1px 1.5px rgb(60 80 100 / 0.18)) drop-shadow(0 0 6px rgb(255 255 255 / 0.85));
 }
 @keyframes nevar {
-  0% { transform: translate3d(0, -30px, 0) rotate(0deg); }
-  50% { transform: translate3d(calc(var(--deriva) * 0.6), 50vh, 0) rotate(calc(var(--giro) / 2)); }
-  100% { transform: translate3d(var(--deriva), 105vh, 0) rotate(var(--giro)); }
+  from { transform: translate3d(0, -40px, 0); }
+  to { transform: translate3d(0, calc(100vh + 60px), 0); }
+}
+@keyframes girar { to { transform: rotate(var(--giro)); } }
+@keyframes vaiven {
+  from { transform: translateX(calc(var(--vaiven) * -1)); }
+  to { transform: translateX(var(--vaiven)); }
 }
 @media (prefers-reduced-motion: reduce) { .nieve { display: none; } }
 
