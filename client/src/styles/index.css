@@ -201,7 +201,8 @@ html[data-season="AMOR"] {
 }
 
 /* Nieve en toda la página (Navidad): por encima del contenido, sin bloquear clics. */
-.nieve { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; color: #ffffff; }
+/* Fondo de la página: debajo del contenido (main y pie usan z-index 1), sin tapar textos ni formularios. */
+.nieve { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; color: #ffffff; }
 .nieve svg {
   position: absolute; top: -30px;
   filter: drop-shadow(0 0 1.5px rgb(52 55 35 / 0.45)) drop-shadow(0 0 4px rgb(255 255 255 / 0.8));
