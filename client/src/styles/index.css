@@ -203,7 +203,7 @@ html[data-season="AMOR"] {
 /* Nieve en toda la página (Navidad): por encima del contenido, sin bloquear clics. */
 /* Nevada de fondo: debajo del contenido (main y pie usan z-index 1), sin tapar textos ni formularios.
    Cristal blanco con un contorno helado suave para que se vea sobre el fondo crema. */
-.nieve { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; color: #ffffff; }
+.nieve { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; color: #ffffff; }
 .nieve .copo { position: absolute; top: -40px; display: block; animation: nevar linear infinite; will-change: transform; }
 .nieve .copo-vaiven { display: block; animation: vaiven ease-in-out infinite alternate; }
 .nieve svg {

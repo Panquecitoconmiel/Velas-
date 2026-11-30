@@ -297,7 +297,7 @@ export function StoreLayout() {
     return () => void delete document.documentElement.dataset.season;
   }, [season.id]);
   return (
-    <div className="relative flex min-h-dvh flex-col">
+    <div className="relative isolate flex min-h-dvh flex-col">
       {season.id === "NAVIDAD" && <Snowfall />}
 
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">Saltar al contenido</a>
