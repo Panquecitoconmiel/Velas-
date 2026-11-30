@@ -36,7 +36,7 @@ const option = z.object({
   type: z.enum(["SINGLE", "MULTIPLE", "TEXT"]),
   isRequired: z.boolean().default(false),
   isActive: z.boolean().default(true),
-  maxLength: z.number().int().min(1).max(300).optional().nullable(),
+  maxLength: z.number().int().min(1).max(1000, "Máximo 1000 caracteres.").optional().nullable(),
   values: z.array(optionValue).max(30).default([]),
 });
 

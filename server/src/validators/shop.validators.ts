@@ -16,7 +16,7 @@ export const productQuerySchema = z.object({
 
 /** { [optionId]: "valueId" | ["valueId", …] | "texto libre" } */
 export const selectionsSchema = z
-  .record(z.string().max(40), z.union([z.string().max(300), z.array(z.string().max(40)).max(20)]))
+  .record(z.string().max(40), z.union([z.string().max(1000), z.array(z.string().max(40)).max(20)]))
   .default({});
 
 export const addCartItemSchema = z

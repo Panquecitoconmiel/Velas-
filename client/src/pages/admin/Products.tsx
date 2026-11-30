@@ -149,8 +149,12 @@ export function AdminProductForm() {
       setErrors({});
     },
     onError: (e) => {
-      setErrors(e instanceof ApiError ? e.fieldErrors : {});
-      notify(errorMessage(e), "error");
+      const fe = e instanceof ApiError ? e.fieldErrors : {};
+      setErrors(fe);
+      const extra = fe.options?.length ? "Revisa las opciones de personalización (nombre, valores y máx. caracteres)."
+        : fe.variants?.length ? "Revisa las presentaciones: cada una necesita nombre."
+        : fe.images?.length ? fe.images[0] : null;
+      notify(extra ?? errorMessage(e), "error");
     },
   });
   const remove = useMutation({
