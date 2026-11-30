@@ -19,11 +19,18 @@ La demostración en Cloudflare Pages (`mafvelas.pages.dev`) sigue funcionando ap
 ## 1. Crear el proyecto en Railway
 
 1. Entra a [railway.com](https://railway.com) con la cuenta de GitHub que tiene acceso a `Panquecitoconmiel/Velas-` y elige el plan **Hobby**.
-2. **New Project → Deploy from GitHub repo →** `Velas-`. Railway detecta `railway.json` y construye con el `Dockerfile`.
-3. En el mismo proyecto: **New → Database → MySQL**.
-4. En el servicio de la tienda: **Settings → Volumes → Add volume**, ruta de montaje **`/data`**.
+2. **New Project → Deploy from GitHub repo →** `Velas-`. Si Railway crea dos servicios (`@mafer/client` y `@mafer/server`), **borra el del cliente**: el servidor entrega la tienda.
+3. En el servicio que queda, **Settings** (Railway ya no permite activar `railway.json` en servicios nuevos, así que se configura a mano):
+   - **Root Directory:** vacío.
+   - **Builder:** *Dockerfile* (ruta `Dockerfile`). Si no aparece la opción, agrega la variable `RAILWAY_DOCKERFILE_PATH=Dockerfile`.
+   - **Watch Paths:** bórralos (si dicen `/server/**`, los cambios de la tienda no se desplegarían).
+   - **Custom Build/Start Command:** vacíos (los trae el Dockerfile).
+   - **Healthcheck Path:** `/api/v1/health`.
+   - **Serverless:** apagado.
+4. En el mismo proyecto: **New → Database → MySQL**.
+5. En el servicio de la tienda: clic derecho → **Attach Volume**, ruta de montaje **`/data`**.
    La tienda guarda ahí las fotos (`/data/uploads`) y el modelo para quitar fondos (`/data/models`, ~170 MB, se descarga solo la primera vez).
-5. **Settings → Networking → Generate Domain** (te da algo como `auroma-candles.up.railway.app`). Más adelante puedes conectar un dominio propio (paso 6).
+6. **Settings → Networking → Generate Domain** (puerto 8080 si lo pide) (te da algo como `auroma-candles.up.railway.app`). Más adelante puedes conectar un dominio propio (paso 6).
 
 ## 2. Variables del servicio de la tienda
 
