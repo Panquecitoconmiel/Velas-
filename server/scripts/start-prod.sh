@@ -1,6 +1,7 @@
 #!/bin/sh
 # Arranque de producción (Railway / Docker). Se ejecuta en cada despliegue.
 set -e
+echo "Auroma: aplicando migraciones y datos iniciales…"
 cd "$(dirname "$0")/.."
 
 # 1. Migraciones versionadas pendientes (no destructivas).
@@ -15,4 +16,4 @@ if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
 fi
 
 # 4. Tienda + API.
-exec node dist/index.js
+exec node --env-file-if-exists=.env dist/index.js
