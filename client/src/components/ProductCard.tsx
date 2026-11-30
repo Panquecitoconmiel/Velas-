@@ -88,7 +88,7 @@ export function ProductCard({ product, className = "" }: { product: Product; ton
         )}
       </Link>
       <div className="flex flex-1 flex-col px-1 pt-4">
-        <h3 className="font-display text-[17px] leading-snug font-semibold sm:text-[19px]">
+        <h3 className="font-display text-[16px] leading-snug font-semibold sm:text-[17px]">
           <Link to={url} className="transition-colors hover:text-rosa-600 focus-visible:text-rosa-600">{product.name}</Link>
         </h3>
         {(peso || horas) && (
@@ -100,7 +100,7 @@ export function ProductCard({ product, className = "" }: { product: Product; ton
         <div className="mt-auto flex items-center justify-between gap-2 pt-3">
           <p className="flex flex-wrap items-baseline gap-x-1.5 text-cafe-900">
             {product.variants.length > 0 && <span className="text-xs text-cafe-500">Desde</span>}
-            <span className="text-lg font-bold tabular-nums">{money(product.effectivePriceCents)}</span>
+            <span className="text-[17px] font-bold tabular-nums">{money(product.effectivePriceCents)}</span>
             {onSale && <s className="text-xs text-cafe-400">{money(product.priceCents)}</s>}
           </p>
           {needsChoice ? (
@@ -115,19 +115,27 @@ export function ProductCard({ product, className = "" }: { product: Product; ton
 }
 
 /**
- * Cuadrícula del catálogo: todas las tarjetas del mismo tamaño (2 columnas en celular, 3 en computadora).
- * Si el último renglón queda incompleto, se centra para que no quede una tarjeta sola en una esquina.
+ * Cuadrícula del catálogo: tarjetas del mismo tamaño — 2 por fila en celular, 3 en tableta y 4 en computadora.
+ * Si la última fila queda incompleta, se centra para que no quede una tarjeta sola en una esquina.
  */
 export function ProductGrid({ products }: { products: Product[]; feature?: boolean }) {
   const n = products.length;
-  // En computadora la cuadrícula usa 6 columnas y cada tarjeta ocupa 2: así se puede centrar el último renglón.
-  const lg = (i: number) => (n % 3 === 1 && i === n - 1 ? "lg:col-start-3" : n % 3 === 2 && i === n - 2 ? "lg:col-start-2" : "");
-  // En celular (2 columnas), una tarjeta sola al final se centra.
-  const sm = (i: number) => (n % 2 === 1 && i === n - 1 ? "col-span-2 mx-auto w-[calc(50%-0.5rem)] lg:col-span-2 lg:mx-0 lg:w-auto" : "");
+  const lastRow = (i: number, perRow: number) => (n % perRow && i >= n - (n % perRow) ? n % perRow : 0);
+  // Tableta: 6 columnas, cada tarjeta ocupa 2 (3 por fila). Computadora: 8 columnas, cada tarjeta ocupa 2 (4 por fila).
+  const md = (i: number) => {
+    const r = lastRow(i, 3);
+    return r && i === n - r ? (r === 1 ? "md:col-start-3" : "md:col-start-2") : "md:col-start-auto";
+  };
+  const lg = (i: number) => {
+    const r = lastRow(i, 4);
+    return r && i === n - r ? (r === 1 ? "lg:col-start-4" : r === 2 ? "lg:col-start-3" : "lg:col-start-2") : "lg:col-start-auto";
+  };
+  // Celular (2 columnas): una tarjeta sola al final se centra.
+  const sm = (i: number) => (n % 2 === 1 && i === n - 1 ? "col-span-2 mx-auto w-[calc(50%-0.5rem)] md:mx-0 md:w-auto" : "");
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-6 lg:gap-x-8">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-6 md:gap-x-6 lg:grid-cols-8">
       {products.map((p, i) => (
-        <ProductCard key={p.id} product={p} tone={i} className={`lg:col-span-2 ${lg(i)} ${sm(i)}`} />
+        <ProductCard key={p.id} product={p} tone={i} className={`${sm(i)} md:col-span-2 ${md(i)} ${lg(i)}`} />
       ))}
     </div>
   );

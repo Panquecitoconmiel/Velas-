@@ -317,3 +317,22 @@ html[data-season="AMOR"] {
 .group:hover .escaparate::before, .group:focus-within .escaparate::before { border-color: color-mix(in srgb, var(--color-brillo) 80%, transparent); }
 .escaparate .vela-img { filter: drop-shadow(0 18px 18px rgb(0 0 0 / 0.45)); }
 @media (prefers-reduced-motion: reduce) { .escaparate, .group:hover .escaparate { transition: none; transform: none; } }
+
+/* Brillo sobre el escaparate oscuro: halo cálido más amplio que titila como una llama al pasar el cursor o tocar. */
+.escaparate .vela-halo {
+  inset: 2% 0 10%; z-index: 0;
+  background: radial-gradient(circle at 50% 58%, rgb(255 216 150 / 0.8), rgb(255 176 84 / 0.35) 38%, transparent 66%);
+}
+.group:hover .escaparate .vela-halo, .group:focus-within .escaparate .vela-halo, .group:active .escaparate .vela-halo {
+  opacity: 1; transform: scale(1.08); animation: titilar 2.4s ease-in-out infinite;
+}
+.group:hover .escaparate .vela-img, .group:focus-within .escaparate .vela-img, .group:active .escaparate .vela-img {
+  transform: translateY(-6px) scale(1.05);
+  filter: drop-shadow(0 0 10px rgb(255 222 160 / 0.95)) drop-shadow(0 0 26px rgb(255 186 96 / 0.8)) drop-shadow(0 18px 16px rgb(0 0 0 / 0.4)) brightness(1.1) saturate(1.1);
+}
+@keyframes titilar {
+  0%, 100% { opacity: 1; transform: scale(1.08); }
+  35% { opacity: 0.82; transform: scale(1.03); }
+  60% { opacity: 0.95; transform: scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) { .group:hover .escaparate .vela-halo { animation: none; } }
