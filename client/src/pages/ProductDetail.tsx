@@ -59,9 +59,12 @@ function Customizer({ product, variantId, setVariantId, sel, setSel, errors }: {
               {max > 80 ? (
                 <textarea id={`opt-${o.id}`} rows={3} maxLength={max} className="campo" value={val} onChange={(e) => set(o.id, e.target.value)} aria-invalid={!!err} />
               ) : (
-                <input id={`opt-${o.id}`} maxLength={max} className="campo" value={val} onChange={(e) => set(o.id, e.target.value)} aria-invalid={!!err} />
+                <input id={`opt-${o.id}`} maxLength={max} className="campo" placeholder={/aroma/i.test(o.name) ? "Ej. vainilla" : undefined} value={val} onChange={(e) => set(o.id, e.target.value)} aria-invalid={!!err} />
               )}
-              <p className="ayuda">{val.length}/{max} caracteres{o.isRequired ? "" : " · opcional"}</p>
+              <p className="ayuda">
+                {/aroma/i.test(o.name) ? "Te compartimos la lista de aromas por WhatsApp al confirmar tu pedido. " : ""}
+                {val.length}/{max} caracteres{o.isRequired ? "" : " · opcional"}
+              </p>
               {err && <p className="error-campo">{err}</p>}
             </div>
           );

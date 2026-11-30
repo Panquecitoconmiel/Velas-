@@ -14,8 +14,9 @@ export function whatsappLink(phone: string | null | undefined, text: string) {
 
 export function cartMessage(cart: Cart, storeName = "Auroma Candles") {
   const lines = cart.items.map((it) => {
-    const extra = [it.variantName, ...it.customizations.map((c) => `${c.optionName}: ${c.value}`)].filter(Boolean).join(" · ");
-    return `• ${it.quantity} × ${it.product.name}${extra ? ` (${extra})` : ""} — ${money(it.lineTotalCents)}`;
+    // Cada opción elegida en su propio renglón, para que se lea fácil en WhatsApp.
+    const extra = [it.variantName && `Presentación: ${it.variantName}`, ...it.customizations.map((c) => `${c.optionName}: ${c.value}`)].filter(Boolean);
+    return [`• ${it.quantity} × ${it.product.name} — ${money(it.lineTotalCents)}`, ...extra.map((e) => `   ${e}`)].join("\n");
   });
   return [
     `¡Hola, ${storeName}! Quiero hacer este pedido:`,
