@@ -31,11 +31,14 @@ async function sha256(text: string) {
 }
 
 // ───────── Almacenamiento local seguro ─────────
-const KEY = "mafer-demo-v1";
+const KEY = "auroma-demo-v2";
 interface State {
   users: (Json & { password: string })[];
   sessionUserId: string | null;
+  /** Carrito de quien no ha iniciado sesión. */
   cart: Json[];
+  /** Carrito de cada cuenta (como en la tienda real). */
+  carts: Record<string, Json[]>;
   addresses: Record<string, Json[]>;
   favorites: Record<string, string[]>;
   orders: Json[];
@@ -47,7 +50,7 @@ interface State {
   /** Existencias después de las ventas de la demostración. */
   stock: Record<string, number>;
 }
-const fresh = (): State => ({ users: [], sessionUserId: null, cart: [], addresses: {}, favorites: {}, orders: [], orderSeq: 0, sales: [], stock: {} });
+const fresh = (): State => ({ users: [], sessionUserId: null, cart: [], carts: {}, addresses: {}, favorites: {}, orders: [], orderSeq: 0, sales: [], stock: {} });
 let memory: State | null = null;
 function load(): State {
   if (memory) return memory;
@@ -64,6 +67,27 @@ function save() {
   } catch {
     /* almacenamiento no disponible: se conserva solo en memoria */
   }
+}
+/** Carrito de la sesión actual: cada cuenta tiene el suyo; sin sesión, el de invitado. */
+function cartOf(s: State): Json[] {
+  s.carts ??= {};
+  return s.sessionUserId ? (s.carts[s.sessionUserId] ??= []) : (s.cart ??= []);
+}
+function setCart(s: State, items: Json[]) {
+  s.carts ??= {};
+  if (s.sessionUserId) s.carts[s.sessionUserId] = items;
+  else s.cart = items;
+}
+/** Al iniciar sesión, lo que había en el carrito de invitado pasa a la cuenta (igual que en la tienda real). */
+function mergeGuestCart(s: State) {
+  if (!s.sessionUserId || !s.cart?.length) return;
+  const mine = cartOf(s);
+  for (const it of s.cart) {
+    const same = mine.find((x) => x.key === it.key);
+    if (same) same.quantity += it.quantity;
+    else mine.push(it);
+  }
+  s.cart = [];
 }
 const uid = () => Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
 
@@ -137,7 +161,7 @@ function resolveLine(p: Json, variantId: string | null, sel: Sel) {
 
 function cartView() {
   const s = load();
-  const items = s.cart.map((it) => {
+  const items = cartOf(s).map((it) => {
     const p = byId.get(it.productId)!;
     const r = resolveLine(p, it.variantId, it.selections);
     return {
@@ -269,6 +293,7 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
     const email = String(body.email ?? "").trim().toLowerCase();
     if (DEMO_ADMIN.email && DEMO_ADMIN.sha256 && email === DEMO_ADMIN.email && (await sha256(String(body.password ?? ""))) === DEMO_ADMIN.sha256) {
       s.sessionUserId = ADMIN_USER.id;
+      mergeGuestCart(s);
       save();
       return { user: ADMIN_USER } as T;
     }
@@ -278,6 +303,7 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
     if (!u) throw new ApiError(401, "Correo o contraseña incorrectos.", "UNAUTHORIZED");
     u.lastLoginAt = new Date().toISOString();
     s.sessionUserId = u.id;
+    mergeGuestCart(s);
     save();
     return { user: currentUser() } as T;
   }
@@ -290,6 +316,7 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
     const u = { id: uid(), email, firstName: body.firstName, lastName: body.lastName, phone: phone || null, role: "CUSTOMER", emailVerified: false, createdAt: now, lastLoginAt: now, password: await sha256(`${email}:${String(body.password)}`) };
     s.users.push(u);
     s.sessionUserId = u.id;
+    mergeGuestCart(s);
     save();
     return { user: currentUser() } as T;
   }
@@ -350,19 +377,19 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
     if (!prod) throw new ApiError(404, "Producto no encontrado.", "NOT_FOUND");
     const res = resolveLine(prod, body.variantId ?? null, body.selections ?? {});
     const key = JSON.stringify([prod.id, body.variantId ?? null, Object.entries(res.normalized).sort()]);
-    const existing = s.cart.find((x) => x.key === key);
+    const existing = cartOf(s).find((x) => x.key === key);
     const qty = (existing?.quantity ?? 0) + body.quantity;
     if (qty > prod.maxQuantity) throw new ApiError(400, `Solo hay ${prod.maxQuantity} piezas disponibles de «${prod.name}».`);
     if (existing) existing.quantity = qty;
-    else s.cart.push({ id: uid(), key, productId: prod.id, variantId: body.variantId ?? null, selections: res.normalized, quantity: body.quantity });
+    else cartOf(s).push({ id: uid(), key, productId: prod.id, variantId: body.variantId ?? null, selections: res.normalized, quantity: body.quantity });
     save();
     return publicCart() as T;
   }
   if ((r = m(/^\/cart\/items\/([^/]+)$/))) {
     const id = r[1];
-    if (method === "DELETE") s.cart = s.cart.filter((x) => x.id !== id);
+    if (method === "DELETE") setCart(s, cartOf(s).filter((x) => x.id !== id));
     else {
-      const it = s.cart.find((x) => x.id === id);
+      const it = cartOf(s).find((x) => x.id === id);
       if (it) it.quantity = body.quantity;
     }
     save();
@@ -389,7 +416,7 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
       items: c.items.map((i) => ({ id: uid(), productId: i.productId, productName: i.product.name, variantName: i.variantName, imageUrl: i.product.image, unitPriceCents: i.unitPriceCents, quantity: i.quantity, lineTotalCents: i.lineTotalCents, customizations: i.customizations })),
     };
     s.orders.unshift(order);
-    s.cart = [];
+    setCart(s, []);
     save();
     return { order: strip(order) } as T;
   }
