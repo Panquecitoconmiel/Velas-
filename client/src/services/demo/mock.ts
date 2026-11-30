@@ -272,7 +272,9 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
       save();
       return { user: ADMIN_USER } as T;
     }
-    const u = s.users.find((x) => x.email === email && x.password === body.password);
+    const given = await sha256(`${email}:${String(body.password ?? "")}`);
+    const u = s.users.find((x) => x.email === email && (x.password === given || x.password === body.password));
+    if (u && u.password === body.password) u.password = given; // cuentas antiguas: se reemplaza la contraseña por su huella
     if (!u) throw new ApiError(401, "Correo o contraseña incorrectos.", "UNAUTHORIZED");
     u.lastLoginAt = new Date().toISOString();
     s.sessionUserId = u.id;
@@ -285,7 +287,7 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
     const phone = String(body.phone ?? "").trim();
     if (phone && phone.replace(/\D/g, "").length < 10) throw new ApiError(400, "Revisa los datos.", "VALIDATION", { phone: ["Escribe tu número a 10 dígitos."] });
     const now = new Date().toISOString();
-    const u = { id: uid(), email, firstName: body.firstName, lastName: body.lastName, phone: phone || null, role: "CUSTOMER", emailVerified: false, createdAt: now, lastLoginAt: now, password: String(body.password) };
+    const u = { id: uid(), email, firstName: body.firstName, lastName: body.lastName, phone: phone || null, role: "CUSTOMER", emailVerified: false, createdAt: now, lastLoginAt: now, password: await sha256(`${email}:${String(body.password)}`) };
     s.users.push(u);
     s.sessionUserId = u.id;
     save();

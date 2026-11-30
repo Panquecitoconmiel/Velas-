@@ -45,7 +45,7 @@ export const quoteSchema = checkoutBaseSchema.partial({ requestedDate: true, slo
 
 export const createOrderSchema = checkoutBaseSchema
   .extend({
-    acceptTerms: z.literal(true, { errorMap: () => ({ message: "Debes aceptar las condiciones de compra." }) }),
+    acceptTerms: z.literal(true, { message: "Debes aceptar las condiciones de compra." }),
     idempotencyKey: z.string().uuid("Clave de idempotencia inválida."),
     /** Total que vio el cliente; si cambió, se le avisa antes de cobrar. */
     expectedTotalCents: z.number().int().min(0),

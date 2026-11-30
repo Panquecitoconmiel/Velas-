@@ -25,6 +25,11 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
       return res.status(404).json({ error: { code: "NOT_FOUND", message: "No encontrado." } });
     }
   }
+  // Errores 4xx de archivos estáticos (foto inexistente, ruta con «..»): se responden sin detalles.
+  const status = err && typeof err === "object" && "status" in err ? Number((err as { status: unknown }).status) : NaN;
+  if (status >= 400 && status < 500 && !(err && typeof err === "object" && "type" in err)) {
+    return res.status(404).json({ error: { code: "NOT_FOUND", message: "No encontrado." } });
+  }
   if (err && typeof err === "object" && "type" in err && (err as { type: string }).type === "entity.parse.failed") {
     return res.status(400).json({ error: { code: "BAD_JSON", message: "El cuerpo de la petición no es JSON válido." } });
   }

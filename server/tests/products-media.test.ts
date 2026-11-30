@@ -19,13 +19,19 @@ async function photo() {
 }
 
 describe("fotos de producto", () => {
-  it("guarda la foto tal cual cuando se pide conservar el fondo", async () => {
+  it("conserva el fondo si se pide, y quita los metadatos de la foto (ubicación GPS, teléfono)", async () => {
     await createUser("admin@example.com", "ADMIN");
     const admin = await login("admin@example.com");
-    const res = await admin.post("/api/v1/admin/uploads?fondo=conservar").attach("image", await photo(), "vela.jpg");
+    const withGps = await sharp(await photo()).withExif({ IFD0: { Make: "Telefono", Model: "Casa de Mafer" }, IFD3: { GPSLatitudeRef: "N", GPSLatitude: "19/1 20/1 0/1" } }).jpeg().toBuffer();
+    expect((await sharp(withGps).metadata()).exif).toBeDefined();
+    const res = await admin.post("/api/v1/admin/uploads?fondo=conservar").attach("image", withGps, "vela.jpg");
     expect(res.status).toBe(201);
-    expect(res.body.url).toMatch(/^\/uploads\/.+\.jpg$/);
+    expect(res.body.url).toMatch(/^\/uploads\/.+\.webp$/);
     expect(res.body.backgroundRemoved).toBe(false);
+    const saved = await readFile(path.join(UPLOAD_DIR, path.basename(res.body.url)));
+    const meta = await sharp(saved).metadata();
+    expect(meta.exif).toBeUndefined();
+    expect(saved.includes(Buffer.from("Casa de Mafer"))).toBe(false);
     await rm(path.join(UPLOAD_DIR, path.basename(res.body.url)));
   });
 
@@ -83,5 +89,15 @@ describe("fotos de producto", () => {
     const res = await admin.put("/api/v1/admin/settings").send({ storeName, slogan, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, pickupEnabled, deliveryEnabled, careGuide: "Primer encendido: deja que se derrita parejo." });
     expect(res.status).toBe(200);
     expect((await request(app).get("/api/v1/store")).body.settings.careGuide).toBe("Primer encendido: deja que se derrita parejo.");
+  });
+});
+
+describe("archivos subidos", () => {
+  it("una foto inexistente o una ruta con «..» responde 404, sin detalles", async () => {
+    for (const url of ["/uploads/no-existe.webp", "/uploads/..%2f..%2fpackage.json"]) {
+      const res = await request(app).get(url);
+      expect(res.status).toBe(404);
+      expect(JSON.stringify(res.body)).not.toMatch(/node_modules|\/home\/|at /);
+    }
   });
 });

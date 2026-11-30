@@ -11,3 +11,9 @@ onlyBuiltDependencies:
   - esbuild
   - "@tailwindcss/oxide"
   - sharp
+
+# Versiones mínimas seguras de dependencias indirectas (pnpm audit, 30 nov 2026).
+overrides:
+  mariadb: ">=3.5.4 <4"
+  deepmerge-ts: ">=8.0.0"
+  effect: ">=3.22.1 <4"

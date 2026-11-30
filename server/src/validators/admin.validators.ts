@@ -108,7 +108,7 @@ export const refundSchema = z
   .object({
     amountCents: z.number().int().positive(),
     reason: z.string().trim().max(200).optional(),
-    confirm: z.literal(true, { errorMap: () => ({ message: "Debes confirmar el reembolso." }) }),
+    confirm: z.literal(true, { message: "Debes confirmar el reembolso." }),
   })
   .strict();
 

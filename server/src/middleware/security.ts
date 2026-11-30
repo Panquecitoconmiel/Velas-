@@ -5,6 +5,16 @@ import { forbidden } from "../utils/errors.js";
 
 const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
 
+/** Origen del encabezado Referer; un valor mal formado cuenta como «sin origen» (y se rechaza en producción). */
+function refererOrigin(referer?: string) {
+  if (!referer) return undefined;
+  try {
+    return new URL(referer).origin;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Protección CSRF para autenticación con cookies:
  * las peticiones que modifican datos deben provenir de un origen permitido.
@@ -12,7 +22,7 @@ const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
  */
 export function originCheck(req: Request, _res: Response, next: NextFunction) {
   if (SAFE.has(req.method)) return next();
-  const origin = req.get("origin") ?? (req.get("referer") ? new URL(req.get("referer")!).origin : undefined);
+  const origin = req.get("origin") ?? refererOrigin(req.get("referer"));
   if (!origin) {
     // Clientes sin navegador (curl, pruebas) no envían Origin; las cookies de sesión
     // SameSite no viajan en peticiones cruzadas sin Origin desde navegadores modernos.

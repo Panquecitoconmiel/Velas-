@@ -11,7 +11,8 @@ const BCRYPT_COST = env.isTest ? 4 : 12;
 const MAX_FAILED = 5;
 const LOCK_MINUTES = 15;
 // Hash ficticio para igualar tiempos cuando el correo no existe.
-const DUMMY_HASH = bcrypt.hashSync("mafer-timing-equalizer", 4);
+// Mismo costo que las contraseñas reales: el tiempo de respuesta no revela si el correo existe.
+const DUMMY_HASH = bcrypt.hashSync("auroma-timing-equalizer", BCRYPT_COST);
 
 export const hashPassword = (pw: string) => bcrypt.hash(pw, BCRYPT_COST);
 

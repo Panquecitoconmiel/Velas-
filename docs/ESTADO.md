@@ -52,6 +52,16 @@ Entorno: MySQL 8.0.46 local, Node 22, pnpm 10.28.
 - **Cuenta del cliente**: Mis compras (lo que registra la tienda), favoritos, direcciones, datos y contraseña; WhatsApp opcional al registrarse. Sin proveedor de correo, «Recuperar contraseña» lleva a WhatsApp y no se muestra el aviso de verificar correo.
 - Pruebas nuevas en `server/tests/sales.test.ts` (ventas, sobreventa, ventas simultáneas, permisos, compras por cliente, enlace de contraseña, WhatsApp en registro, último acceso).
 
+## Revisión de seguridad (30 nov 2026)
+
+- Dependencias: `pnpm audit --prod` sin vulnerabilidades. Se actualizó `zod` a 4.x (mensajes en español con `z.locales.es()`) y se fijaron versiones seguras de `mariadb`, `deepmerge-ts` y `effect` en `pnpm-workspace.yaml`.
+- Inicio de sesión: el tiempo de respuesta ya no revela si un correo existe (hash ficticio con el mismo costo).
+- Fotos: al conservar el fondo, la imagen se vuelve a codificar y se quitan los metadatos (ubicación GPS, modelo del teléfono).
+- `/uploads`: archivo inexistente o ruta con «..» responde 404 (antes 500, sin exponer datos).
+- Referer mal formado se trata como «sin origen» (403 en producción).
+- Vitrina (Cloudflare): sin credenciales en el código; acceso al panel con huella SHA-256 definida al compilar; contraseñas de cuentas de prueba guardadas como huella en el navegador.
+- Verificado en modo producción: cabeceras (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy), cookies HttpOnly + Secure + SameSite=Lax, CSRF por origen, permisos de cliente/administración, bloqueo tras 5 intentos, registro sin poder asignarse rol, mensajes de error sin trazas, existencias exactas no expuestas, sin secretos en el JavaScript público.
+
 ## Pendiente (siguientes etapas)
 
 1. Adjuntar imagen de referencia en pasteles personalizados.

@@ -27,7 +27,7 @@ export const registerSchema = z
     phone,
     password,
     confirmPassword: z.string(),
-    acceptTerms: z.literal(true, { errorMap: () => ({ message: "Debes aceptar los términos y el aviso de privacidad." }) }),
+    acceptTerms: z.literal(true, { message: "Debes aceptar los términos y el aviso de privacidad." }),
   })
   .strict()
   .refine((d) => d.password === d.confirmPassword, { message: "Las contraseñas no coinciden.", path: ["confirmPassword"] });

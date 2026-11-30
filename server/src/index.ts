@@ -6,7 +6,7 @@ const app = createApp();
 
 const server = app.listen(env.PORT, () => {
   console.info(`🕯️  API de Auroma Candles escuchando en el puerto ${env.PORT}`);
-  if (!env.stripeEnabled) console.warn("⚠️  STRIPE_SECRET_KEY no está configurada: el pago en línea aparecerá como no disponible.");
+  if (!env.stripeEnabled) console.info("Pagos en línea desactivados: los pedidos se reciben por WhatsApp.");
   else if (!env.STRIPE_WEBHOOK_SECRET) console.warn("⚠️  STRIPE_WEBHOOK_SECRET no está configurada: los webhooks se rechazarán.");
 });
 

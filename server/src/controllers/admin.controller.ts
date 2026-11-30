@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import { env } from "../config/env.js";
 import { prisma } from "../config/prisma.js";
 import * as admin from "../services/admin.service.js";
@@ -138,14 +139,26 @@ export async function uploadImage(req: Request, res: Response) {
       return res.status(201).json({ url: `/uploads/${stamp}.webp`, backgroundRemoved: true });
     } catch (e) {
       console.warn("[fondo] No se pudo quitar el fondo:", e instanceof Error ? e.message : e);
-      await writeFile(path.join(UPLOAD_DIR, `${stamp}.${sig.ext}`), file.buffer);
+      await writeFile(path.join(UPLOAD_DIR, `${stamp}.webp`), await cleanImage(file.buffer));
       return res.status(201).json({
-        url: `/uploads/${stamp}.${sig.ext}`,
+        url: `/uploads/${stamp}.webp`,
         backgroundRemoved: false,
         warning: "Se subió la foto, pero no se pudo quitar el fondo. Revisa la conexión del servidor e inténtalo de nuevo.",
       });
     }
   }
-  await writeFile(path.join(UPLOAD_DIR, `${stamp}.${sig.ext}`), file.buffer);
-  res.status(201).json({ url: `/uploads/${stamp}.${sig.ext}`, backgroundRemoved: false });
+  await writeFile(path.join(UPLOAD_DIR, `${stamp}.webp`), await cleanImage(file.buffer));
+  res.status(201).json({ url: `/uploads/${stamp}.webp`, backgroundRemoved: false });
+}
+
+/**
+ * Vuelve a codificar la foto: endereza según la orientación de la cámara, limita el tamaño y quita
+ * los metadatos (EXIF con ubicación GPS, modelo del teléfono…), que nunca deben publicarse.
+ */
+async function cleanImage(input: Buffer) {
+  return sharp(input, { limitInputPixels: 60_000_000 })
+    .rotate()
+    .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 86 })
+    .toBuffer();
 }
