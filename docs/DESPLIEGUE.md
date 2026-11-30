@@ -99,7 +99,7 @@ Más detalles y pruebas con tarjetas de prueba en [STRIPE.md](STRIPE.md).
 
 ## 7. Copias de seguridad
 
-- **Railway:** servicio MySQL → **Backups** → activa respaldos programados (diarios). Repite en el volumen de la tienda para las fotos subidas. Los respaldos de Railway se restauran solo dentro del mismo proyecto, así que guarda también una copia externa.
+- **Railway:** los respaldos automáticos (servicio MySQL → **Backups**) solo se pueden crear en el plan **Pro** (US$20 al mes); en Hobby únicamente se ven los existentes. Con Hobby, haz la copia externa de abajo.
 - **Copia externa (mensual o antes de cambios grandes):** con la [CLI de Railway](https://docs.railway.com/guides/cli) en tu computadora:
   ```bash
   railway link            # elige el proyecto
@@ -125,7 +125,7 @@ Reglas para migraciones:
 - [ ] Existencias reales de cada vela (las de ejemplo son 10 piezas y 30 postales).
 - [ ] Capacidad por horario, días sin servicio, costos de envío y políticas de cancelación configurados en el panel.
 - [ ] Dominio verificado en Resend y prueba de «¿Olvidaste tu contraseña?» con un correo real.
-- [ ] Respaldos programados activos en MySQL y en el volumen.
+- [ ] Copia de seguridad: plan Pro con respaldos diarios, o copia externa manual con `mysqldump`.
 - [ ] Textos legales (términos, privacidad) revisados por asesoría legal.
 - [ ] Si se cobra con tarjeta: claves live, webhook registrado y una compra real pequeña reembolsada desde el panel.
 
