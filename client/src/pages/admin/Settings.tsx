@@ -12,7 +12,7 @@ import { adminApi, ApiError } from "../../services/api";
 interface Settings {
   storeName: string; slogan: string; contactEmail: string | null; contactPhone: string | null; whatsapp: string | null; instagramUrl: string | null; facebookUrl: string | null;
   pickupAddress: string | null; businessHours: string | null; pickupEnabled: boolean; deliveryEnabled: boolean; deliveryFeeCents: number | null; freeDeliveryMinCents: number | null;
-  deliveryCoverage: string | null; minLeadHours: number; maxAdvanceDays: number; closedWeekdays: number[]; pricesIncludeTax: boolean; taxRatePercent: string | null; cancellationPolicy: string | null; careGuide: string | null; season: string;
+  deliveryCoverage: string | null; minLeadHours: number; maxAdvanceDays: number; closedWeekdays: number[]; pricesIncludeTax: boolean; taxRatePercent: string | null; cancellationPolicy: string | null; careGuide: string | null; aromas: string | null; season: string;
 }
 interface Slot { id: string; label: string; startTime: string; endTime: string; capacity: number; isActive: boolean; sortOrder: number }
 const DAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
@@ -43,10 +43,10 @@ export default function AdminSettings() {
     mutationFn: () => {
       // Solo se envían los campos editables (el servidor rechaza campos internos como id o updatedAt).
       const { storeName, slogan, contactEmail, contactPhone, whatsapp, instagramUrl, facebookUrl, pickupAddress, businessHours,
-        pickupEnabled, deliveryEnabled, deliveryCoverage, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, cancellationPolicy, careGuide } = s!;
+        pickupEnabled, deliveryEnabled, deliveryCoverage, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, cancellationPolicy, careGuide, aromas } = s!;
       return adminApi.send("PUT", "/settings", {
         storeName, slogan, contactEmail, contactPhone, whatsapp, instagramUrl, facebookUrl, pickupAddress, businessHours,
-        pickupEnabled, deliveryEnabled, deliveryCoverage, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, cancellationPolicy, careGuide,
+        pickupEnabled, deliveryEnabled, deliveryCoverage, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, cancellationPolicy, careGuide, aromas,
         deliveryFeeCents: fee ? parseMoney(fee) : null,
         freeDeliveryMinCents: freeMin ? parseMoney(freeMin) : null,
         taxRatePercent: s!.taxRatePercent ? Number(s!.taxRatePercent) : null,
@@ -162,6 +162,14 @@ export default function AdminSettings() {
             <p className="text-sm text-cafe-500">Aparecen en la pestaña «Uso y cuidado» de cada vela.</p>
           </div>
           <TextArea label="Recomendaciones" rows={10} {...text("careGuide")} hint="Una recomendación por renglón. Escribe «Título: texto» para resaltar el título; deja una línea en blanco antes de una nota final." />
+        </section>
+
+        <section className="tarjeta space-y-4 p-5 xl:col-span-2">
+          <div>
+            <h2 className="text-lg">Aromas disponibles</h2>
+            <p className="text-sm text-cafe-500">En las velas con aroma a elegir (10 Deseos, Postales con aroma), el cliente escoge uno de esta lista para cada pieza. Si la dejas vacía, el cliente escribe el aroma y se lo confirmas por WhatsApp.</p>
+          </div>
+          <TextArea label="Aromas" rows={6} {...text("aromas")} placeholder={"Vainilla\nCanela\nPino"} hint="Un aroma por renglón." />
         </section>
 
         <div className="space-y-3 xl:col-span-2">

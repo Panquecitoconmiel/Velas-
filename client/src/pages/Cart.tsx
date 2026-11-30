@@ -6,6 +6,11 @@ import { useCart, useCartActions, useStore } from "../hooks/useShop";
 import { money } from "../lib/format";
 import { cartMessage, whatsappLink } from "../lib/whatsapp";
 
+/** «Pieza 1: Vainilla, Pieza 2: Canela» → ["Pieza 1: Vainilla", "Pieza 2: Canela"]. */
+export function splitPieces(value: string) {
+  return /^Pieza 1: /.test(value) ? value.split(/, (?=Pieza \d+: )/) : null;
+}
+
 export default function CartPage() {
   const { data: cart, isLoading, isError, refetch } = useCart();
   const { update, remove } = useCartActions();
@@ -41,16 +46,32 @@ export default function CartPage() {
                   </div>
                   {item.customizations.length > 0 && (
                     <ul className="mt-2 space-y-0.5 text-xs text-cafe-500">
-                      {item.customizations.map((c, i) => (
-                        <li key={i}><span className="font-semibold text-cafe-700">{c.optionName}:</span> {c.value}</li>
-                      ))}
+                      {item.customizations.map((c, i) => {
+                        const porPieza = splitPieces(c.value);
+                        return porPieza ? (
+                          <li key={i}>
+                            <span className="font-semibold text-cafe-700">{c.optionName}:</span>
+                            <ul className="mt-0.5 ml-3 space-y-0.5">{porPieza.map((x) => <li key={x}>{x}</li>)}</ul>
+                          </li>
+                        ) : (
+                          <li key={i}><span className="font-semibold text-cafe-700">{c.optionName}:</span> {c.value}</li>
+                        );
+                      })}
                     </ul>
                   )}
                   {item.issue && (
                     <p className="mt-2 flex items-start gap-1.5 text-sm font-semibold text-error"><AlertTriangle className="mt-0.5 size-4 shrink-0" />{item.issue}</p>
                   )}
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-3">
-                    <QuantityStepper value={item.quantity} max={item.maxQuantity} disabled={update.isPending} onChange={(q) => update.mutate({ id: item.id, quantity: q })} />
+                    {item.customizations.some((c) => /aroma/i.test(c.optionName) && c.value.trim()) ? (
+                      // Con un aroma por pieza, la cantidad se cambia en la vela para volver a elegir los aromas.
+                      <p className="text-sm">
+                        <span className="font-semibold text-cafe-900">{item.quantity} pieza{item.quantity > 1 ? "s" : ""}</span>{" "}
+                        <Link to={`/producto/${item.product.slug}`} className="text-rosa-600 hover:underline" onClick={() => remove.mutate(item.id)}>Cambiar cantidad y aromas</Link>
+                      </p>
+                    ) : (
+                      <QuantityStepper value={item.quantity} max={item.maxQuantity} disabled={update.isPending} onChange={(q) => update.mutate({ id: item.id, quantity: q })} />
+                    )}
                     <div className="flex items-center gap-3">
                       {!item.issue && <span className="text-xs text-cafe-400">{money(item.unitPriceCents)} c/u</span>}
                       <button className="btn-fantasma btn-sm text-error" onClick={() => remove.mutate(item.id)} disabled={remove.isPending} aria-label={`Eliminar ${item.product.name}`}>

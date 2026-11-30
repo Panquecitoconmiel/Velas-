@@ -553,6 +553,8 @@ model StoreSettings {
   cancellationPolicy       String?  @db.Text
   /// Recomendaciones de uso y cuidado: se muestran en la pestaña de cada producto.
   careGuide                String?  @db.Text
+  /// Aromas disponibles, uno por renglón (los clientes eligen uno por pieza).
+  aromas                   String?  @db.Text
   updatedAt                DateTime @updatedAt
 }
 

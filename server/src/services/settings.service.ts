@@ -38,6 +38,7 @@ export function publicSettings(s: Settings) {
     pricesIncludeTax: s.pricesIncludeTax,
     cancellationPolicy: s.cancellationPolicy,
     careGuide: s.careGuide,
+    aromas: (s.aromas ?? "").split("\n").map((x) => x.trim()).filter(Boolean),
     season: s.season,
     paymentsEnabled: env.stripeEnabled,
     /** Hay proveedor de correo: se muestran verificación y recuperación de contraseña por correo. */

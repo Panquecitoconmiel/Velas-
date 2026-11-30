@@ -277,7 +277,7 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
   let r: RegExpMatchArray | null;
 
   // Tienda
-  if (method === "GET" && p === "/store") return { settings: { ...data.store, season: s.season ?? data.store.season, paymentsEnabled: false, emailEnabled: false, deliveryHours: (data.delivery.slots ?? []).filter((x: Json) => x.isActive !== false).map((x: Json) => x.label) } } as T;
+  if (method === "GET" && p === "/store") return { settings: { ...data.store, season: s.season ?? data.store.season, paymentsEnabled: false, emailEnabled: false, aromas: String((data.store as Json).aromasText ?? "").split("\n").map((x: string) => x.trim()).filter(Boolean), deliveryHours: (data.delivery.slots ?? []).filter((x: Json) => x.isActive !== false).map((x: Json) => x.label) } } as T;
   if (method === "GET" && p === "/categories") return { items: data.categories.map((c) => ({ ...c, imageUrl: asset(c.imageUrl) })) } as T;
   if (method === "GET" && p === "/products") return listProducts(q) as T;
   if (method === "GET" && (r = m(/^\/products\/([^/]+)$/))) {

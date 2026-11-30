@@ -27,8 +27,54 @@ function estimate(p: Product, variantId: string | null, sel: Selections) {
   return cents;
 }
 
-function Customizer({ product, variantId, setVariantId, sel, setSel, errors }: {
+/** Opción de aroma: se elige uno por pieza (si piden 3, eligen 3). */
+const isAroma = (o: Product["options"][number]) => o.type === "TEXT" && /aroma/i.test(o.name);
+
+/** Une los aromas de cada pieza en el texto que se guarda en el pedido: «Vainilla» o «Pieza 1: Vainilla, Pieza 2: Canela». */
+function composeAromas(list: string[] | undefined, qty: number) {
+  const each = Array.from({ length: qty }, (_, i) => (list?.[i] ?? "").trim());
+  if (each.every((a) => !a)) return "";
+  if (qty === 1) return each[0];
+  return each.map((a, i) => `Pieza ${i + 1}: ${a || "por definir"}`).join(", ");
+}
+
+function AromaPicker({ qty, aromas, pieces, setPieces, err }: {
+  qty: number; aromas: string[]; pieces: string[]; setPieces: (v: string[]) => void; err?: string;
+}) {
+  const setAt = (i: number, v: string) => { const next = [...pieces]; next[i] = v; setPieces(next); };
+  return (
+    <fieldset aria-invalid={!!err}>
+      <legend className="etiqueta">
+        {qty > 1 ? `Aroma de cada pieza (${qty})` : "Aroma"}
+        {aromas.length > 0 && <span className="text-rosa-600"> *</span>}
+      </legend>
+      <div className={`grid gap-2.5 ${qty > 1 ? "sm:grid-cols-2" : ""}`}>
+        {Array.from({ length: qty }, (_, i) => (
+          <label key={i} className="flex items-center gap-2.5">
+            {qty > 1 && <span className="grid size-8 shrink-0 place-items-center rounded-full bg-rosa-100 text-xs font-bold text-rosa-700" aria-hidden="true">{i + 1}</span>}
+            <span className="sr-only">Aroma de la pieza {i + 1}</span>
+            {aromas.length ? (
+              <select className="campo" value={pieces[i] ?? ""} onChange={(e) => setAt(i, e.target.value)}>
+                <option value="">Elige un aroma…</option>
+                {aromas.map((a) => <option key={a} value={a}>{a}</option>)}
+              </select>
+            ) : (
+              <input className="campo" maxLength={40} placeholder="Ej. vainilla" value={pieces[i] ?? ""} onChange={(e) => setAt(i, e.target.value)} />
+            )}
+          </label>
+        ))}
+      </div>
+      <p className="ayuda">
+        {aromas.length ? "Elige un aroma para cada pieza." : "Escribe el aroma de cada pieza o déjalos vacíos: te compartimos la lista de aromas por WhatsApp al confirmar tu pedido."}
+      </p>
+      {err && <p className="mt-1 text-sm font-semibold text-error">{err}</p>}
+    </fieldset>
+  );
+}
+
+function Customizer({ product, variantId, setVariantId, sel, setSel, errors, qty, aromas, pieces, setPieces }: {
   product: Product; variantId: string | null; setVariantId: (id: string) => void; sel: Selections; setSel: (s: Selections) => void; errors: Record<string, string>;
+  qty: number; aromas: string[]; pieces: Record<string, string[]>; setPieces: (p: Record<string, string[]>) => void;
 }) {
   const set = (id: string, v: string | string[]) => setSel({ ...sel, [id]: v });
   return (
@@ -50,6 +96,9 @@ function Customizer({ product, variantId, setVariantId, sel, setSel, errors }: {
 
       {product.options.map((o) => {
         const err = errors[o.id];
+        if (isAroma(o)) {
+          return <AromaPicker key={o.id} qty={qty} aromas={aromas} pieces={pieces[o.id] ?? []} setPieces={(v) => setPieces({ ...pieces, [o.id]: v })} err={err} />;
+        }
         if (o.type === "TEXT") {
           const val = (sel[o.id] as string) ?? "";
           const max = o.maxLength ?? 120;
@@ -149,6 +198,14 @@ function ProductView({ product }: { product: Product }) {
     return init;
   });
   const [qty, setQty] = useState(1);
+  const [pieces, setPieces] = useState<Record<string, string[]>>({});
+  const aromas = store?.aromas ?? [];
+  // Selecciones con el aroma de cada pieza ya unido en un solo texto.
+  const fullSel = useMemo(() => {
+    const out: Selections = { ...sel };
+    for (const o of product.options) if (isAroma(o)) out[o.id] = composeAromas(pieces[o.id], qty);
+    return out;
+  }, [sel, pieces, qty, product.options]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [image, setImage] = useState(0);
 
@@ -170,7 +227,7 @@ function ProductView({ product }: { product: Product }) {
   const quoteText = () => {
     const variant = product.variants.find((v) => v.id === variantId);
     const details = product.options.flatMap((o) => {
-      const v = sel[o.id];
+      const v = fullSel[o.id];
       if (v == null || (Array.isArray(v) ? !v.length : !String(v).trim())) return [];
       const label = (id: string) => o.values.find((x) => x.id === id)?.label ?? id;
       return [`${o.name}: ${Array.isArray(v) ? v.map(label).join(", ") : o.type === "TEXT" ? String(v) : label(String(v))}`];
@@ -191,6 +248,12 @@ function ProductView({ product }: { product: Product }) {
     for (const o of product.options) {
       const v = sel[o.id];
       const empty = v == null || (Array.isArray(v) ? v.length === 0 : !String(v).trim());
+      if (isAroma(o)) {
+        const filled = Array.from({ length: qty }, (_, i) => (pieces[o.id]?.[i] ?? "").trim()).filter(Boolean).length;
+        if (aromas.length && filled < qty) errs[o.id] = qty > 1 ? `Elige el aroma de las ${qty} piezas.` : "Elige un aroma.";
+        else if (filled > 0 && filled < qty) errs[o.id] = `Falta el aroma de ${qty - filled} pieza${qty - filled > 1 ? "s" : ""} (o deja todos vacíos).`;
+        continue;
+      }
       if (o.isRequired && empty) errs[o.id] = "Elige una opción.";
     }
     setErrors(errs);
@@ -198,7 +261,7 @@ function ProductView({ product }: { product: Product }) {
       notify("Completa las opciones marcadas para continuar.", "error");
       return;
     }
-    const clean = Object.fromEntries(Object.entries(sel).filter(([, v]) => (Array.isArray(v) ? v.length : String(v).trim())));
+    const clean = Object.fromEntries(Object.entries(fullSel).filter(([, v]) => (Array.isArray(v) ? v.length : String(v).trim())));
     add.mutate({ productId: product.id, variantId, quantity: qty, selections: clean }, { onSuccess: () => goToCart && navigate("/carrito") });
   };
 
@@ -279,7 +342,7 @@ function ProductView({ product }: { product: Product }) {
             {(product.variants.length > 0 || product.options.length > 0) && (
               <>
                 <h2 className="mb-5 text-xl">{product.options.length ? "Elige tus opciones" : "Elige la presentación"}</h2>
-                <Customizer product={product} variantId={variantId} setVariantId={setVariantId} sel={sel} setSel={setSel} errors={errors} />
+                <Customizer product={product} variantId={variantId} setVariantId={setVariantId} sel={sel} setSel={setSel} errors={errors} qty={qty} aromas={aromas} pieces={pieces} setPieces={setPieces} />
                 <hr className="my-6 border-crema-200" />
               </>
             )}

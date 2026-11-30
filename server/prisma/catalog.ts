@@ -141,7 +141,7 @@ export const products: CatalogProduct[] = [
     ].join("\n"),
     options: [
       { name: "Color de las estrellas", type: "SINGLE", isRequired: true, values: [["Dorado", 0], ["Plateado", 0], ["Rose Gold", 0], ["Verde", 0], ["Rojo", 0]] },
-      { name: "Aroma", type: "TEXT", maxLength: 60 },
+      { name: "Aroma", type: "TEXT", maxLength: 600 },
     ],
     images: [1, 2, 3].map((n) => `/productos/navidad/10-deseos-${n}.webp`),
   },
@@ -172,7 +172,7 @@ export const products: CatalogProduct[] = [
       { name: "Figura", type: "SINGLE", isRequired: true, values: [["Copo de nieve", 0], ["Nochebuena", 0]] },
       { name: "DE (quien envía)", type: "TEXT", maxLength: 40 },
       { name: "PARA (quien recibe)", type: "TEXT", maxLength: 40 },
-      { name: "Aroma", type: "TEXT", maxLength: 60 },
+      { name: "Aroma", type: "TEXT", maxLength: 600 },
     ],
     images: [1, 2, 3].map((n) => `/productos/navidad/postales-con-aroma-${n}.webp`),
   },

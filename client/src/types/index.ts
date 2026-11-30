@@ -121,6 +121,8 @@ export interface StoreSettings {
   season: string;
   /** Recomendaciones de uso y cuidado (se muestran en cada producto). */
   careGuide: string | null;
+  /** Aromas disponibles (vacío: el cliente escribe el aroma). */
+  aromas: string[];
   paymentsEnabled: boolean;
   /** Hay proveedor de correo configurado (verificación y recuperación por correo). */
   emailEnabled: boolean;

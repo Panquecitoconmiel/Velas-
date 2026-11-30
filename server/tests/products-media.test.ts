@@ -4,6 +4,7 @@ import path from "node:path";
 import sharp from "sharp";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
+import { prisma } from "../src/config/prisma.js";
 import { UPLOAD_DIR } from "../src/controllers/admin.controller.js";
 import { MODEL_PATH } from "../src/services/background.service.js";
 import { app, createUser, login, resetDb, seedCatalog } from "./helpers.js";
@@ -89,6 +90,26 @@ describe("fotos de producto", () => {
     const res = await admin.put("/api/v1/admin/settings").send({ storeName, slogan, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, pickupEnabled, deliveryEnabled, careGuide: "Primer encendido: deja que se derrita parejo." });
     expect(res.status).toBe(200);
     expect((await request(app).get("/api/v1/store")).body.settings.careGuide).toBe("Primer encendido: deja que se derrita parejo.");
+  });
+
+  it("publica la lista de aromas y acepta un aroma por pieza en el carrito", async () => {
+    const fx = await seedCatalog();
+    await createUser("admin@example.com", "ADMIN");
+    const admin = await login("admin@example.com");
+    const current = (await admin.get("/api/v1/admin/settings")).body.settings;
+    const { storeName, slogan, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, pickupEnabled, deliveryEnabled } = current;
+    expect((await request(app).get("/api/v1/store")).body.settings.aromas).toEqual([]);
+    await admin.put("/api/v1/admin/settings").send({ storeName, slogan, minLeadHours, maxAdvanceDays, closedWeekdays, pricesIncludeTax, pickupEnabled, deliveryEnabled, aromas: "Vainilla\n  Canela \n\nPino" }).expect(200);
+    expect((await request(app).get("/api/v1/store")).body.settings.aromas).toEqual(["Vainilla", "Canela", "Pino"]);
+
+    const option = await prisma.productOption.create({ data: { productId: fx.cookie.id, name: "Aroma", type: "TEXT", maxLength: 600 } });
+    const cliente = await (async () => { await createUser("ana@example.com"); return login("ana@example.com"); })();
+    const value = "Pieza 1: Vainilla, Pieza 2: Canela, Pieza 3: Pino";
+    const res = await cliente.post("/api/v1/cart/items").send({ productId: fx.cookie.id, quantity: 3, selections: { [option.id]: value } });
+    expect(res.status).toBe(201);
+    const cart = (await cliente.get("/api/v1/cart")).body.cart;
+    expect(cart.items[0].quantity).toBe(3);
+    expect(cart.items[0].customizations).toEqual([expect.objectContaining({ optionName: "Aroma", value })]);
   });
 });
 

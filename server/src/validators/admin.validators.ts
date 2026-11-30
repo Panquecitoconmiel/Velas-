@@ -153,6 +153,7 @@ export const settingsSchema = z
     taxRatePercent: z.number().min(0).max(100).optional().nullable(),
     cancellationPolicy: optStr(2000),
     careGuide: optStr(6000),
+    aromas: optStr(2000),
   })
   .strict()
   .refine((s) => !s.deliveryEnabled || s.deliveryFeeCents != null, {
