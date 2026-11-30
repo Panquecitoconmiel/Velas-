@@ -22,8 +22,8 @@ const withAssets = <T extends Json>(p: T): T => ({ ...p, images: p.images?.map((
  * de la vitrina no acepta inicios de sesión.
  */
 export const DEMO_ADMIN = {
-  email: String(import.meta.env.VITE_DEMO_ADMIN_EMAIL ?? "").trim().toLowerCase(),
-  sha256: String(import.meta.env.VITE_DEMO_ADMIN_SHA256 ?? "").trim().toLowerCase(),
+  email: String(import.meta.env.VITE_DEMO_ADMIN_EMAIL ?? "").replace(/["'\s]/g, "").toLowerCase(),
+  sha256: String(import.meta.env.VITE_DEMO_ADMIN_SHA256 ?? "").replace(/["'\s]/g, "").toLowerCase(),
 };
 async function sha256(text: string) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -300,6 +300,10 @@ export async function demoHttp<T>(path: string, init: RequestInit & { json?: unk
     const given = await sha256(`${email}:${String(body.password ?? "")}`);
     const u = s.users.find((x) => x.email === email && (x.password === given || x.password === body.password));
     if (u && u.password === body.password) u.password = given; // cuentas antiguas: se reemplaza la contraseña por su huella
+    if (!u && (!DEMO_ADMIN.email || !DEMO_ADMIN.sha256)) {
+      // Ayuda para configurar la vitrina: sin las variables de Cloudflare nadie puede entrar al panel.
+      throw new ApiError(401, "Correo o contraseña incorrectos. (Aviso para la administración: el acceso al panel de esta página aún no está configurado en Cloudflare.)", "UNAUTHORIZED");
+    }
     if (!u) throw new ApiError(401, "Correo o contraseña incorrectos.", "UNAUTHORIZED");
     u.lastLoginAt = new Date().toISOString();
     s.sessionUserId = u.id;
