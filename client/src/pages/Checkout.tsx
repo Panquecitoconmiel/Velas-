@@ -71,6 +71,8 @@ export default function Checkout() {
   if ((!cart || cart.items.length === 0) && !submitting) return <Navigate to="/carrito" replace />;
   if (!cart) return <Spinner className="py-24" />;
   if (cart.hasIssues) return <Navigate to="/carrito" replace />;
+  // Sin pago en línea los pedidos se envían por WhatsApp desde el carrito.
+  if (!store.paymentsEnabled && !submitting) return <Navigate to="/carrito" replace />;
 
   const minDate = todayISO(0);
   const maxDate = todayISO(store.maxAdvanceDays);

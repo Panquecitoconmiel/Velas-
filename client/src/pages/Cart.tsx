@@ -20,7 +20,7 @@ export default function CartPage() {
       <h1 className="mb-8 text-4xl">Tu carrito</h1>
       {cart.items.length === 0 ? (
         <EmptyState title="Tu carrito está vacío" icon={<ShoppingBag className="size-10" />}>
-          Descubre nuestras velas de temporada, recuerdos para eventos y aromáticas.
+          Descubre nuestras velas artesanales de temporada.
           <div className="mt-5"><Link to="/catalogo" className="btn-primario">Ver catálogo</Link></div>
         </EmptyState>
       ) : (
@@ -69,17 +69,35 @@ export default function CartPage() {
               <div className="flex justify-between"><dt>Artículos</dt><dd>{cart.itemCount}</dd></div>
               <div className="flex justify-between text-base font-bold text-cafe-900"><dt>Subtotal</dt><dd>{money(cart.subtotalCents)}</dd></div>
             </dl>
-            <p className="mt-3 text-xs text-cafe-400">Envío, cupones y fecha de entrega se calculan en el siguiente paso.</p>
             {cart.hasIssues && <p className="mt-3 rounded-xl bg-rosa-50 p-3 text-sm font-semibold text-error">Resuelve los artículos marcados para continuar.</p>}
-            {cart.hasIssues ? (
-              <button className="btn-primario mt-5 w-full" disabled>Continuar con la compra</button>
+            {store?.paymentsEnabled ? (
+              <>
+                <p className="mt-3 text-xs text-cafe-400">Envío, cupones y fecha de entrega se calculan en el siguiente paso.</p>
+                {cart.hasIssues ? (
+                  <button className="btn-primario mt-5 w-full" disabled>Continuar con la compra</button>
+                ) : (
+                  <Link to={user ? "/checkout" : "/ingresar?volver=/checkout"} className="btn-primario mt-5 w-full">Continuar con la compra</Link>
+                )}
+                <a href={whatsappLink(store?.whatsapp, cartMessage(cart, store?.storeName))} target="_blank" rel="noreferrer noopener" className="btn-secundario mt-2 w-full">
+                  <MessageCircle className="size-4" /> Pedir por WhatsApp
+                </a>
+              </>
             ) : (
-              <Link to={user ? "/checkout" : "/ingresar?volver=/checkout"} className="btn-primario mt-5 w-full">Continuar con la compra</Link>
+              <>
+                {cart.hasIssues ? (
+                  <button className="btn-primario mt-5 w-full" disabled><MessageCircle className="size-4" /> Enviar pedido por WhatsApp</button>
+                ) : (
+                  <a href={whatsappLink(store?.whatsapp, cartMessage(cart, store?.storeName))} target="_blank" rel="noreferrer noopener" className="btn-primario mt-5 w-full">
+                    <MessageCircle className="size-4" /> Enviar pedido por WhatsApp
+                  </a>
+                )}
+                <ol className="mt-4 space-y-2 text-[13px] leading-snug text-cafe-500">
+                  <li className="flex gap-2"><span className="grid size-5 shrink-0 place-items-center rounded-full bg-rosa-100 text-[11px] font-bold text-rosa-700">1</span>Se abre WhatsApp con tu pedido ya escrito{store?.contactPhone ? ` para ${store.contactPhone}` : ""}.</li>
+                  <li className="flex gap-2"><span className="grid size-5 shrink-0 place-items-center rounded-full bg-rosa-100 text-[11px] font-bold text-rosa-700">2</span>Agrega tu nombre, cómo lo quieres recibir y la fecha.</li>
+                  <li className="flex gap-2"><span className="grid size-5 shrink-0 place-items-center rounded-full bg-rosa-100 text-[11px] font-bold text-rosa-700">3</span>Te confirmamos existencias, entrega y forma de pago.</li>
+                </ol>
+              </>
             )}
-            <a href={whatsappLink(store?.whatsapp, cartMessage(cart, store?.storeName))} target="_blank" rel="noreferrer noopener" className="btn-secundario mt-2 w-full">
-              <MessageCircle className="size-4" /> Pedir por WhatsApp
-            </a>
-            <p className="mt-2 text-center text-xs text-cafe-400">Ideal para recuerdos por mayoreo: te confirmamos piezas, fecha y pago.</p>
             <Link to="/catalogo" className="btn-fantasma mt-2 w-full">Seguir comprando</Link>
           </aside>
         </div>

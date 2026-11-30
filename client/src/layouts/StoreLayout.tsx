@@ -37,7 +37,7 @@ function SearchBox({ onDone, id }: { onDone?: () => void; id: string }) {
   return (
     <form role="search" onSubmit={submit} className="relative w-full">
       <label htmlFor={id} className="sr-only">Buscar productos</label>
-      <input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar velas, recuerdos, aromas…" className="campo min-h-10 rounded-full pr-11 pl-4 text-sm" />
+      <input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar velas, aromas…" className="campo min-h-10 rounded-full pr-11 pl-4 text-sm" />
       <button type="submit" className="absolute top-1 right-1 grid size-8 place-items-center rounded-full bg-rosa-600 text-white hover:bg-rosa-700" aria-label="Buscar">
         <Search className="size-4" />
       </button>
@@ -271,7 +271,7 @@ function Footer() {
           </div>
         </div>
         <div className="border-t border-rosa-200">
-          <p className="contenedor py-5 text-xs text-cafe-500">© {new Date().getFullYear()} Auroma Candles. Pagos procesados de forma segura por Stripe.</p>
+          <p className="contenedor py-5 text-xs text-cafe-500">© {new Date().getFullYear()} Auroma Candles. Velas artesanales hechas a mano en la Ciudad de México.</p>
         </div>
       </div>
     </footer>

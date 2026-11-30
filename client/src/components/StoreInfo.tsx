@@ -39,7 +39,6 @@ export function DeliveryInfo({ s }: { s: StoreSettings }) {
         <h3 className="text-lg">Anticipación y horarios</h3>
         <p className="mt-2 text-sm text-cafe-500">
           Recibimos pedidos con al menos {s.minLeadHours < 24 ? `${s.minLeadHours} horas` : `${days} día${days > 1 ? "s" : ""}`} de anticipación y hasta {s.maxAdvanceDays} días antes.
-          Los recuerdos personalizados para eventos requieren más tiempo: lo verás en cada producto y al elegir la fecha.
           {s.closedWeekdays.length > 0 && <> No hay entregas los {s.closedWeekdays.map((d) => DAYS[d]).join(", ")}.</>}
           {s.businessHours && <> Horario de atención: {s.businessHours}.</>}
         </p>
@@ -52,29 +51,31 @@ export function FAQ({ s }: { s: StoreSettings }) {
   const items = [
     {
       q: "¿Con cuánta anticipación debo hacer mi pedido?",
-      a: `El mínimo general es de ${s.minLeadHours} horas. Cada producto indica su tiempo de preparación y el calendario de compra solo te mostrará fechas y horarios disponibles.`,
+      a: s.paymentsEnabled
+        ? `El mínimo general es de ${s.minLeadHours} horas. Cada producto indica su tiempo de preparación y el calendario de compra solo te mostrará fechas y horarios disponibles.`
+        : `Te recomendamos escribirnos con al menos ${s.minLeadHours} horas de anticipación. Al enviar tu pedido por WhatsApp acordamos la fecha y el horario de entrega.`,
     },
     {
       q: "¿Cómo puedo pagar?",
       a: s.paymentsEnabled
         ? "Pagas en línea con tarjeta mediante Stripe, una plataforma de pagos segura. Auroma Candles nunca ve ni guarda los datos de tu tarjeta."
-        : "Estamos terminando de configurar el pago en línea con Stripe. Mientras tanto puedes armar tu carrito y crear tu cuenta.",
+        : `Arma tu pedido en el carrito y envíalo por WhatsApp${s.contactPhone ? ` al ${s.contactPhone}` : ""}. Ahí te confirmamos existencias, entrega y la forma de pago.`,
     },
     {
-      q: "¿Puedo personalizar los recuerdos de mi evento?",
-      a: "Sí. En los recuerdos de bautizo, baby shower, bodas y XV años eliges el color del listón, la etiqueta con nombres y fecha, y nos cuentas los colores de tu evento. Se venden por paquete; para más de 50 piezas o un diseño especial, cotiza por WhatsApp.",
+      q: "¿Puedo personalizar mi vela?",
+      a: "Algunas piezas sí: en las Postales con aroma van los nombres DE y PARA, y en 10 Deseos eliges el color de las estrellas. En varias puedes pedirnos el aroma de nuestra lista. Para algo diferente, escríbenos por WhatsApp.",
     },
     {
       q: "¿Las velas de temporada están todo el año?",
-      a: "Cada temporada (Navidad, amor y amistad, Día de muertos y Halloween) tiene su colección. Se pueden apartar con anticipación y las aromáticas están disponibles todo el año.",
+      a: "Cada temporada tiene su propia colección y las piezas se hacen en pequeños lotes, así que te recomendamos apartar las tuyas con tiempo.",
     },
     {
       q: "¿Hacen entregas a domicilio?",
-      a: s.deliveryEnabled ? `Sí${s.deliveryCoverage ? `, en ${s.deliveryCoverage}` : ""}. El costo de envío se calcula al finalizar tu compra.` : "Por ahora solo entregamos en tienda. Te avisaremos cuando habilitemos el envío a domicilio.",
+      a: s.deliveryEnabled ? `Sí${s.deliveryCoverage ? `, en ${s.deliveryCoverage}` : ""}. ${s.paymentsEnabled ? "El costo de envío se calcula al finalizar tu compra." : "Te confirmamos el costo de envío por WhatsApp."}` : "Por ahora las entregas son en tienda. Escríbenos por WhatsApp si necesitas otra opción.",
     },
     {
       q: "¿Puedo cancelar o modificar mi pedido?",
-      a: s.cancellationPolicy ?? "Si tu pedido aún está pendiente de pago, puedes cancelarlo desde «Mis pedidos». Para pedidos pagados, contáctanos lo antes posible.",
+      a: s.cancellationPolicy ?? (s.paymentsEnabled ? "Si tu pedido aún está pendiente de pago, puedes cancelarlo desde «Mis pedidos». Para pedidos pagados, contáctanos lo antes posible." : "Escríbenos por WhatsApp lo antes posible y te ayudamos a cambiarlo o cancelarlo."),
     },
   ];
   return (

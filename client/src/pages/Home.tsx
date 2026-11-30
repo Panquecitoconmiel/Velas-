@@ -58,10 +58,12 @@ function ProductSection(props: { query: Record<string, string | number>; title: 
   return <Section {...section}>{data?.items.length ? <ProductGrid products={data.items} feature={feature} /> : <p className="text-sm text-cafe-500">Pronto tendremos novedades aquí.</p>}</Section>;
 }
 
-const PROMESAS = [
+const promesas = (pagoEnLinea: boolean) => [
   { Icon: Flame, title: "Hechas a mano", text: "Cera de soya y aromas elegidos en pequeños lotes." },
-  { Icon: Gift, title: "Personalizadas", text: "Nombres, fecha y colores para los recuerdos de tu evento." },
-  { Icon: ShieldCheck, title: "Pago seguro o por WhatsApp", text: "Paga con tarjeta o cotiza tu pedido por mayoreo." },
+  { Icon: Gift, title: "Listas para regalar", text: "Cada vela va en su caja, bolsa con moño o postal." },
+  pagoEnLinea
+    ? { Icon: ShieldCheck, title: "Pago seguro o por WhatsApp", text: "Paga con tarjeta o haz tu pedido por WhatsApp." }
+    : { Icon: MessageCircle, title: "Pedidos por WhatsApp", text: "Arma tu pedido aquí y envíalo; te confirmamos entrega y pago." },
 ];
 
 /**
@@ -150,7 +152,7 @@ export default function Home() {
       {/* Lo que distingue a Auroma */}
       <section className="relative border-b border-rosa-100 bg-white">
         <ul className="contenedor grid divide-rosa-100 py-6 sm:grid-cols-3 sm:divide-x">
-          {PROMESAS.map(({ Icon, title, text }) => (
+          {promesas(!!store?.paymentsEnabled).map(({ Icon, title, text }) => (
             <li key={title} className="flex items-center gap-3.5 py-3 sm:justify-center sm:px-6">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-rosa-100 text-rosa-600"><Icon className="size-5" /></span>
               <span>
@@ -189,20 +191,31 @@ export default function Home() {
         </Section>
       )}
 
-      {/* Por pieza o por mayoreo */}
-      <section className="contenedor mt-20 sm:mt-24">
-        <div className="grid gap-4 md:grid-cols-2">
+      {/* Cómo pedir */}
+      <section className="contenedor mt-20 sm:mt-24" id="como-pedir">
+        <div className="grid gap-4 md:grid-cols-[1.35fr_1fr]">
           <div className="rounded-[2rem] bg-rosa-100 p-8 sm:p-10">
-            <h2 className="titulo-dulce">¿Una vela para regalar?</h2>
-            <p className="mt-3 text-[16px] leading-relaxed text-cafe-700">Elige tu vela, agrégala al carrito y paga con tarjeta, o pídela por WhatsApp. Te la entregamos o pasas por ella.</p>
-            <Link to="/catalogo" className="btn-primario mt-6 px-7">Comprar por pieza</Link>
+            <h2 className="titulo-dulce">¿Cómo hago mi pedido?</h2>
+            <ol className="mt-6 grid gap-5 sm:grid-cols-3">
+              {(store?.paymentsEnabled
+                ? ["Elige tus velas y agrégalas al carrito.", "Escoge fecha y forma de entrega.", "Paga con tarjeta de forma segura."]
+                : ["Elige tus velas y agrégalas al carrito.", "Envía tu pedido por WhatsApp: se escribe solo.", "Te confirmamos entrega y forma de pago."]
+              ).map((paso, i) => (
+                <li key={paso}>
+                  <span className="grid size-9 place-items-center rounded-full bg-rosa-600 font-display text-lg font-semibold text-white">{i + 1}</span>
+                  <p className="mt-3 text-[15px] leading-relaxed text-cafe-700">{paso}</p>
+                </li>
+              ))}
+            </ol>
+            <Link to={ctaTo} className="btn-primario mt-7 px-7">Elegir mis velas</Link>
           </div>
           <div className="rounded-[2rem] bg-noche p-8 text-noche-texto sm:p-10">
-            <h2 className="titulo-dulce text-noche-texto">¿Recuerdos para tu evento?</h2>
-            <p className="mt-3 text-[16px] leading-relaxed text-noche-texto/80">Cuéntanos cuántas piezas, los colores y la fecha. Te mandamos tu cotización y el diseño de la etiqueta por WhatsApp.</p>
+            <h2 className="titulo-dulce text-noche-texto">¿Buscas algo especial?</h2>
+            <p className="mt-3 text-[16px] leading-relaxed text-noche-texto/80">Varias piezas para regalar, un aroma en particular o una duda sobre entregas: escríbenos y te ayudamos.</p>
             <a href={whatsappLink(store?.whatsapp, waText)} target="_blank" rel="noreferrer noopener" className="btn mt-6 bg-brillo px-7 font-bold text-noche hover:brightness-110">
-              <MessageCircle className="size-4" /> Cotizar por WhatsApp
+              <MessageCircle className="size-4" /> Escribir por WhatsApp
             </a>
+            {store?.contactPhone && <p className="mt-3 text-sm text-noche-texto/70">{store.contactPhone}</p>}
           </div>
         </div>
       </section>

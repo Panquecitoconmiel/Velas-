@@ -173,7 +173,7 @@ function ProductView({ product }: { product: Product }) {
       return [`${o.name}: ${Array.isArray(v) ? v.map(label).join(", ") : o.type === "TEXT" ? String(v) : label(String(v))}`];
     });
     return [
-      `¡Hola, ${store?.storeName ?? "Auroma Candles"}! Me interesa cotizar:`,
+      `¡Hola, ${store?.storeName ?? "Auroma Candles"}! ${product.inventoryMode === "MADE_TO_ORDER" ? "Me interesa cotizar" : "Quiero pedir"}:`,
       "",
       `• ${qty} × ${product.name}${variant ? ` (${variant.name})` : ""}`,
       ...details.map((d) => `  ${d}`),

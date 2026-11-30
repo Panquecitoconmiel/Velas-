@@ -35,25 +35,39 @@ const LEGAL: Record<string, { title: string; sections: [string, string][] }> = {
     sections: [
       ["Datos que recabamos", "Nombre, correo electrónico, teléfono y direcciones de entrega, así como el historial de tus pedidos."],
       ["Finalidad", "Usamos tus datos para procesar y entregar tus pedidos, darte seguimiento y atender tus solicitudes."],
-      ["Pagos", "Los pagos se procesan con Stripe. Auroma Candles no recibe ni almacena los datos completos de tu tarjeta."],
       ["Tus derechos", "Puedes solicitar el acceso, rectificación, cancelación u oposición al tratamiento de tus datos (derechos ARCO) mediante los datos de contacto publicados en el sitio."],
     ],
   },
   compras: {
     title: "Condiciones de compra",
     sections: [
-      ["Precios", "Los precios se expresan en pesos mexicanos (MXN). El total definitivo se confirma en el resumen de compra antes de pagar."],
+      ["Precios", "Los precios se expresan en pesos mexicanos (MXN). El total definitivo se confirma antes de pagar."],
       ["Fecha de entrega", "La fecha y el horario que eliges son una solicitud sujeta a disponibilidad; Auroma Candles los confirma al preparar tu pedido."],
-      ["Pago", "El pedido se confirma únicamente cuando Stripe verifica el pago. Los pedidos no pagados se cancelan automáticamente al expirar la sesión de pago."],
-      ["Cancelaciones y reembolsos", "Consulta la política de cancelación publicada en la sección de Ayuda. Los reembolsos se realizan al mismo método de pago."],
+      ["Cancelaciones y reembolsos", "Consulta la política de cancelación publicada en la sección de Ayuda. Los reembolsos se realizan al mismo método de pago con el que pagaste."],
     ],
   },
 };
 
+/** Párrafos que cambian según si la tienda cobra en línea o recibe los pedidos por WhatsApp. */
+function paymentSections(doc: string, online: boolean): [string, string][] {
+  if (doc === "privacidad")
+    return online
+      ? [["Pagos", "Los pagos se procesan con Stripe. Auroma Candles no recibe ni almacena los datos completos de tu tarjeta."]]
+      : [["Pedidos por WhatsApp", "Cuando envías tu pedido por WhatsApp, usamos tu número y los datos que nos compartes solo para confirmar, preparar y entregar tu pedido."]];
+  if (doc === "compras")
+    return online
+      ? [["Pago", "El pedido se confirma únicamente cuando Stripe verifica el pago. Los pedidos no pagados se cancelan automáticamente al expirar la sesión de pago."]]
+      : [["Pedido y pago", "Los pedidos se hacen por WhatsApp. Tu pedido queda confirmado cuando Auroma Candles te confirma existencias, fecha de entrega y la forma de pago."]];
+  return [];
+}
+
 export function Legal() {
   const { doc = "" } = useParams();
-  const page = LEGAL[doc];
-  if (!page) return <NotFound />;
+  const { data: s } = useStore();
+  const base = LEGAL[doc];
+  if (!base) return <NotFound />;
+  const extra = paymentSections(doc, !!s?.paymentsEnabled);
+  const page = { ...base, sections: [...base.sections.slice(0, -1), ...extra, ...base.sections.slice(-1)] };
   return (
     <div className="contenedor max-w-3xl pt-10">
       <h1 className="text-4xl">{page.title}</h1>
@@ -73,7 +87,7 @@ export function NotFound() {
   return (
     <div className="contenedor py-24 text-center">
       <p className="font-display text-7xl text-empolvado">404</p>
-      <h1 className="mt-4 text-3xl">Esta página se nos quemó en el horno</h1>
+      <h1 className="mt-4 text-3xl">Esta vela se apagó</h1>
       <p className="mt-2 text-cafe-500">No encontramos lo que buscabas.</p>
       <Link to="/" className="btn-primario mt-8">Volver al inicio</Link>
     </div>
