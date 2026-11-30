@@ -179,6 +179,20 @@ export const products: CatalogProduct[] = [
 ];
 
 /** Recomendaciones de uso y cuidado (pestaña en cada producto). Se editan en Configuración. */
+/** Aromas de Navidad (lista de Mafer, tal cual). Se eligen uno por pieza en 10 Deseos y Postales con aroma. */
+export const aromas = [
+  "Frutos Rojos y Vainilla",
+  "Ciprés Navideño",
+  "Festina Navideña",
+  "Flor de Nochebuena",
+  "Ponche Navideño",
+  "Frozen Berries",
+  "Bastón de Caramelo",
+  "Pino de Navidad y Vainilla",
+  "Holly",
+  "Galleta de Jengibre",
+].join("\n");
+
 export const careGuide = [
   "Primer encendido: Permite que la cera se derrita de manera uniforme hasta alcanzar los bordes del recipiente. Esto ayudará a evitar la formación de túneles en futuros encendidos.",
   "Disfruta su aroma: Coloca tu vela en espacios interiores para aprovechar mejor la difusión de su fragancia.",

@@ -230,6 +230,7 @@ function ProductView({ product }: { product: Product }) {
       const v = fullSel[o.id];
       if (v == null || (Array.isArray(v) ? !v.length : !String(v).trim())) return [];
       const label = (id: string) => o.values.find((x) => x.id === id)?.label ?? id;
+      if (o.type === "TEXT" && /^Pieza 1: /.test(String(v))) return [`${o.name}:`, ...String(v).split(/, (?=Pieza \d+: )/).map((x) => `   ${x}`)];
       return [`${o.name}: ${Array.isArray(v) ? v.map(label).join(", ") : o.type === "TEXT" ? String(v) : label(String(v))}`];
     });
     return [

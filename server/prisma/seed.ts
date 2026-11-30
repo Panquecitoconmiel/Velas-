@@ -8,7 +8,7 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { mysqlAdapter } from "../src/config/mysql.js";
-import { careGuide, categories, products, retiredCategories, store } from "./catalog.js";
+import { aromas, careGuide, categories, products, retiredCategories, store } from "./catalog.js";
 
 const url = process.env.SEED_DATABASE_URL ?? process.env.DATABASE_URL!;
 const prisma = new PrismaClient({ adapter: mysqlAdapter(url) });
@@ -38,13 +38,14 @@ async function retireOldDemo() {
 async function settings() {
   const current = await prisma.storeSettings.findUnique({ where: { id: 1 } });
   if (!current) {
-    await prisma.storeSettings.create({ data: { id: 1, closedWeekdays: [], season: "NAVIDAD", careGuide, ...store } });
+    await prisma.storeSettings.create({ data: { id: 1, closedWeekdays: [], season: "NAVIDAD", careGuide, aromas, ...store } });
     return console.info("✓ Datos de Auroma Candles");
   }
   // Base de datos de una versión anterior: se pasa a la marca Auroma sin tocar lo ya configurado.
   const data: Record<string, unknown> = {};
   if (current.storeName === "Mafer") Object.assign(data, store);
   if (!current.careGuide) data.careGuide = careGuide;
+  if (!current.aromas) data.aromas = aromas;
   if (Object.keys(data).length) {
     await prisma.storeSettings.update({ where: { id: 1 }, data });
     console.info("✓ Datos de Auroma Candles actualizados");
