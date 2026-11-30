@@ -205,18 +205,19 @@ function ProductView({ product }: { product: Product }) {
       <div className="grid gap-10 lg:grid-cols-2">
         {/* Galería */}
         <div className="lg:sticky lg:top-32 lg:self-start">
-          <div className="group arco vela-brillo relative aspect-[4/5] sm:aspect-square" onTouchStart={() => undefined}>
+          <div className="group escaparate vela-brillo relative aspect-[4/5] sm:aspect-square" onTouchStart={() => undefined}>
+            <span className="repisa-luz" aria-hidden="true" />
             <span className="vela-halo" aria-hidden="true" />
-            <span className="absolute inset-x-[10%] top-[13%] bottom-[9%]">
+            <span className="absolute inset-x-[8%] top-[8%] bottom-[14%]">
               <ProductImage
                 key={image}
                 src={product.images[image]?.url}
                 alt={product.images[image]?.alt ?? product.name}
-                className="vela-img size-full animate-aparecer"
+                className="vela-img size-full object-bottom animate-aparecer"
               />
             </span>
             {product.images.length > 1 && (
-              <span className="absolute right-5 bottom-4 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-cafe-500 tabular-nums backdrop-blur-sm">
+              <span className="absolute right-4 bottom-3 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-cafe-500 tabular-nums backdrop-blur-sm">
                 {image + 1} / {product.images.length}
               </span>
             )}
@@ -229,7 +230,7 @@ function ProductView({ product }: { product: Product }) {
                   onClick={() => setImage(i)}
                   aria-label={`Ver foto ${i + 1} de ${product.images.length}`}
                   aria-pressed={image === i}
-                  className={`size-[4.5rem] overflow-hidden rounded-t-full rounded-b-xl border bg-gradient-to-b from-crema-50 to-rosa-100 p-1.5 transition sm:size-20 ${image === i ? "border-oro shadow-[0_0_0_2px_var(--color-crema-100),0_0_0_3px_var(--color-oro)]" : "border-crema-300 opacity-75 hover:opacity-100"}`}
+                  className={`size-[4.5rem] overflow-hidden rounded-2xl border bg-[linear-gradient(180deg,var(--color-noche-2),var(--color-noche))] p-1.5 transition sm:size-20 ${image === i ? "border-oro shadow-[0_0_0_2px_var(--color-crema-100),0_0_0_3px_var(--color-oro)]" : "border-crema-300 opacity-75 hover:opacity-100"}`}
                 >
                   <ProductImage src={img.url} alt="" className="size-full" />
                 </button>
@@ -293,7 +294,7 @@ function ProductView({ product }: { product: Product }) {
               <button className="btn-primario" disabled={!product.inStock || add.isPending} onClick={() => submit(false)}>
                 <ShoppingBag className="size-4" /> {add.isPending ? "Agregando…" : "Agregar al carrito"}
               </button>
-              <button className="btn-cafe" disabled={!product.inStock || add.isPending} onClick={() => submit(true)}>Comprar ahora</button>
+              <button className="btn-cafe" disabled={!product.inStock || add.isPending} onClick={() => submit(true)} title="Agrega la vela y abre el carrito para enviar tu pedido">{store?.paymentsEnabled ? "Comprar ahora" : "Pedir ahora"}</button>
             </div>
             <a href={whatsappLink(store?.whatsapp, quoteText())} target="_blank" rel="noreferrer noopener" className="btn-secundario mt-2 w-full">
               <MessageCircle className="size-4" /> {product.inventoryMode === "MADE_TO_ORDER" ? "Cotizar por WhatsApp" : "Pedir por WhatsApp"}
